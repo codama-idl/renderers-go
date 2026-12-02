@@ -1,5 +1,33 @@
 # @codama/renderers-go
 
+## 3.0.0-rc.0
+
+### Major Changes
+
+- [#94](https://github.com/codama-idl/renderers-go/pull/94) [`d9d9b08`](https://github.com/codama-idl/renderers-go/commit/d9d9b0882967be2101ef6effcb3e76f32ee7ec31) Thanks [@codama-releases](https://github.com/apps/codama-releases)! - Start major 3. Release candidates publish under the `rc` dist-tag while this major is in development.
+
+- [#95](https://github.com/codama-idl/renderers-go/pull/95) [`661a7b4`](https://github.com/codama-idl/renderers-go/commit/661a7b408f30f60241d4776a65c8f69c4998b423) Thanks [@lorisleiva](https://github.com/lorisleiva)! - Render IDLs of the Codama v2 standard. The renderer now depends on the v2 releases of `@codama/nodes`, `@codama/visitors-core` and `@codama/errors`, and on `@codama/fragments` instead of `@codama/renderers-core`.
+  
+  **BREAKING CHANGES**
+  
+  **Codama v2 IDLs are required.** The renderer only accepts trees of the v2 standard, and rendering a root node whose `version` is not a 2.x version throws `CODAMA_ERROR__VERSION_MISMATCH`. Upgrade v1 IDLs with the `codama upgrade` command, or with `@codama/upgrade` as a `before` visitor of your Codama configuration.
+  
+  ```json
+  {
+      "idl": "program/idl.json",
+      "before": ["@codama/upgrade"],
+      "scripts": { "go": { "from": "@codama/renderers-go", "args": ["clients/go/generated"] } }
+  }
+  ```
+  
+  **Node.js 22.12.0 or later is required**, as Codama v2 does.
+  
+  **Generated Go names keep acronyms as single words.** Every generated name is derived from the words of node identifiers as the Codama v2 specification splits them, through the casing helpers of `@codama/fragments/casing`. Identifiers containing consecutive capitals now produce different exported Go names, e.g. `IncorrectTokenProgramIDError` becomes `IncorrectTokenProgramIdError` and `RaydiumCP` becomes `RaydiumCp`.
+  
+  **Account and instruction data must be structs.** Instruction arguments are read from the `data` of the instruction. Account or instruction data of any other type, e.g. a link to a defined type, which only native v2 IDLs can express, throws `CODAMA_ERROR__RENDERERS__UNSUPPORTED_NODE`. Arguments whose default value is injected from the instruction context, e.g. an account bump, are required arguments, as they were before.
+  
+  **Link override keys must match identifiers exactly.** Keys of `linkOverrides` are compared with node identifiers as they are, e.g. `Counter` rather than `counter` for a type from an Anchor IDL. The `resolvers` link override is removed, since resolvers are no longer value nodes in Codama v2.
+
 ## 2.1.0
 
 ### Minor Changes
