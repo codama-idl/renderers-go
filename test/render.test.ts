@@ -1,3 +1,4 @@
+import { renderMapContains } from '@codama/fragments';
 import {
     accountNode,
     arrayTypeNode,
@@ -10,24 +11,22 @@ import {
     constantValueNode,
     definedTypeLinkNode,
     definedTypeNode,
-    enumEmptyVariantTypeNode,
-    enumStructVariantTypeNode,
     enumTypeNode,
     enumValueNode,
+    enumVariantTypeNode,
     fieldDiscriminatorNode,
-    fixedSizeTypeNode,
+    fixedSizeTransformNode,
     instructionAccountNode,
-    instructionArgumentNode,
     instructionNode,
-    numberTypeNode,
-    numberValueNode,
+    integerTypeNode,
+    integerValueNode,
     pdaNode,
     pdaValueNode,
     programNode,
     publicKeyTypeNode,
     remainderCountNode,
     rootNode,
-    sizePrefixTypeNode,
+    sizePrefixTransformNode,
     stringTypeNode,
     structFieldTypeNode,
     structFieldValueNode,
@@ -35,7 +34,6 @@ import {
     structValueNode,
     variablePdaSeedNode,
 } from '@codama/nodes';
-import { renderMapContains } from '@codama/renderers-core';
 import { visit } from '@codama/visitors-core';
 import { describe, expect, it } from 'vitest';
 
@@ -44,7 +42,10 @@ import { getRenderMapVisitor } from '../src';
 const PROGRAM_ID = '11111111111111111111111111111111';
 
 function renderProgram(program: Partial<Parameters<typeof programNode>[0]>) {
-    return visit(rootNode(programNode({ name: 'test', publicKey: PROGRAM_ID, ...program })), getRenderMapVisitor());
+    return visit(
+        rootNode(programNode({ identifier: 'test', publicKey: PROGRAM_ID, ...program })),
+        getRenderMapVisitor(),
+    );
 }
 
 function expectContains(renderMap: ReturnType<typeof renderProgram>, path: string, ...values: (RegExp | string)[]) {
@@ -56,22 +57,22 @@ function expectNotContains(renderMap: ReturnType<typeof renderProgram>, path: st
 }
 
 const account = (name: string, isOptional = false) =>
-    instructionAccountNode({ isOptional, isSigner: false, isWritable: false, name });
+    instructionAccountNode({ identifier: name, isOptional, isSigner: false, isWritable: false });
 
 const anchorInstruction = (name: string, discriminator: string) =>
     instructionNode({
         accounts: [account('authority')],
-        arguments: [
-            instructionArgumentNode({
+        data: structTypeNode([
+            structFieldTypeNode({
                 defaultValue: bytesValueNode('base16', discriminator),
                 defaultValueStrategy: 'omitted',
-                name: 'discriminator',
-                type: fixedSizeTypeNode(bytesTypeNode(), 8),
+                identifier: 'discriminator',
+                type: bytesTypeNode({ transforms: [fixedSizeTransformNode(8)] }),
             }),
-            instructionArgumentNode({ name: 'amount', type: numberTypeNode('u64') }),
-        ],
-        discriminators: [fieldDiscriminatorNode('discriminator', 0)],
-        name,
+            structFieldTypeNode({ identifier: 'amount', type: integerTypeNode('u64') }),
+        ]),
+        discriminators: [fieldDiscriminatorNode('discriminator')],
+        identifier: name,
     });
 
 describe('generated file header', () => {
@@ -87,14 +88,15 @@ describe('enums', () => {
         const renderMap = renderProgram({
             definedTypes: [
                 definedTypeNode({
-                    name: 'swap',
+                    identifier: 'swap',
                     type: enumTypeNode([
-                        enumEmptyVariantTypeNode('saber'),
-                        enumStructVariantTypeNode(
-                            'crema',
-                            structTypeNode([structFieldTypeNode({ name: 'aToB', type: booleanTypeNode() })]),
-                        ),
-                        enumEmptyVariantTypeNode('lifinity'),
+                        enumVariantTypeNode('saber'),
+                        enumVariantTypeNode('crema', {
+                            data: structTypeNode([
+                                structFieldTypeNode({ identifier: 'aToB', type: booleanTypeNode() }),
+                            ]),
+                        }),
+                        enumVariantTypeNode('lifinity'),
                     ]),
                 }),
             ],
@@ -116,13 +118,10 @@ describe('enums', () => {
         const renderMap = renderProgram({
             definedTypes: [
                 definedTypeNode({
-                    name: 'nonceState',
-                    type: enumTypeNode(
-                        [enumEmptyVariantTypeNode('uninitialized'), enumEmptyVariantTypeNode('initialized')],
-                        {
-                            size: numberTypeNode('u32'),
-                        },
-                    ),
+                    identifier: 'nonceState',
+                    type: enumTypeNode([enumVariantTypeNode('uninitialized'), enumVariantTypeNode('initialized')], {
+                        size: integerTypeNode('u32'),
+                    }),
                 }),
             ],
         });
@@ -136,44 +135,41 @@ describe('enums', () => {
 
     it('renders data-enum default values as composite literals', () => {
         const swap = definedTypeNode({
-            name: 'swap',
+            identifier: 'swap',
             type: enumTypeNode([
-                enumEmptyVariantTypeNode('saber'),
-                enumStructVariantTypeNode(
-                    'crema',
-                    structTypeNode([structFieldTypeNode({ name: 'aToB', type: booleanTypeNode() })]),
-                ),
+                enumVariantTypeNode('saber'),
+                enumVariantTypeNode('crema', {
+                    data: structTypeNode([structFieldTypeNode({ identifier: 'aToB', type: booleanTypeNode() })]),
+                }),
             ]),
         });
         const side = definedTypeNode({
-            name: 'side',
-            type: enumTypeNode([enumEmptyVariantTypeNode('bid'), enumEmptyVariantTypeNode('ask')]),
+            identifier: 'side',
+            type: enumTypeNode([enumVariantTypeNode('bid'), enumVariantTypeNode('ask')]),
         });
         const arg = (name: string, type: string, value: ReturnType<typeof enumValueNode>) =>
-            instructionArgumentNode({
+            structFieldTypeNode({
                 defaultValue: value,
                 defaultValueStrategy: 'omitted',
-                name,
+                identifier: name,
                 type: definedTypeLinkNode(type),
             });
         const renderMap = renderProgram({
             definedTypes: [swap, side],
             instructions: [
                 instructionNode({
-                    arguments: [
+                    data: structTypeNode([
                         arg('empty', 'swap', enumValueNode('swap', 'saber')),
                         arg(
                             'data',
                             'swap',
-                            enumValueNode(
-                                'swap',
-                                'crema',
-                                structValueNode([structFieldValueNode('aToB', booleanValueNode(true))]),
-                            ),
+                            enumValueNode('swap', 'crema', {
+                                value: structValueNode([structFieldValueNode('aToB', booleanValueNode(true))]),
+                            }),
                         ),
                         arg('scalar', 'side', enumValueNode('side', 'ask')),
-                    ],
-                    name: 'route',
+                    ]),
+                    identifier: 'route',
                 }),
             ],
         });
@@ -190,8 +186,8 @@ describe('enums', () => {
         const renderMap = renderProgram({
             definedTypes: [
                 definedTypeNode({
-                    name: 'side',
-                    type: enumTypeNode([enumEmptyVariantTypeNode('bid'), enumEmptyVariantTypeNode('ask')]),
+                    identifier: 'side',
+                    type: enumTypeNode([enumVariantTypeNode('bid'), enumVariantTypeNode('ask')]),
                 }),
             ],
         });
@@ -245,16 +241,16 @@ describe('instruction discriminators', () => {
         const renderMap = renderProgram({
             instructions: [
                 instructionNode({
-                    arguments: [
-                        instructionArgumentNode({
-                            defaultValue: numberValueNode(2),
+                    data: structTypeNode([
+                        structFieldTypeNode({
+                            defaultValue: integerValueNode('2'),
                             defaultValueStrategy: 'omitted',
-                            name: 'discriminator',
-                            type: numberTypeNode('u32'),
+                            identifier: 'discriminator',
+                            type: integerTypeNode('u32'),
                         }),
-                    ],
-                    discriminators: [fieldDiscriminatorNode('discriminator', 0)],
-                    name: 'transferSol',
+                    ]),
+                    discriminators: [fieldDiscriminatorNode('discriminator')],
+                    identifier: 'transferSol',
                 }),
             ],
         });
@@ -265,24 +261,24 @@ describe('instruction discriminators', () => {
         const renderMap = renderProgram({
             instructions: [
                 instructionNode({
-                    arguments: [instructionArgumentNode({ name: 'amount', type: numberTypeNode('u64') })],
+                    data: structTypeNode([structFieldTypeNode({ identifier: 'amount', type: integerTypeNode('u64') })]),
                     discriminators: [
-                        constantDiscriminatorNode(constantValueNode(numberTypeNode('u8'), numberValueNode(8))),
+                        constantDiscriminatorNode(constantValueNode(integerTypeNode('u8'), integerValueNode('8'))),
                     ],
-                    name: 'tagged',
+                    identifier: 'tagged',
                 }),
                 instructionNode({
-                    arguments: [
-                        instructionArgumentNode({ name: 'version', type: numberTypeNode('u8') }),
-                        instructionArgumentNode({
-                            defaultValue: numberValueNode(9),
+                    data: structTypeNode([
+                        structFieldTypeNode({ identifier: 'version', type: integerTypeNode('u8') }),
+                        structFieldTypeNode({
+                            defaultValue: integerValueNode('9'),
                             defaultValueStrategy: 'omitted',
-                            name: 'discriminator',
-                            type: numberTypeNode('u8'),
+                            identifier: 'discriminator',
+                            type: integerTypeNode('u8'),
                         }),
-                    ],
-                    discriminators: [fieldDiscriminatorNode('discriminator', 1)],
-                    name: 'versioned',
+                    ]),
+                    discriminators: [fieldDiscriminatorNode('discriminator', { offset: 1 })],
+                    identifier: 'versioned',
                 }),
             ],
         });
@@ -312,8 +308,8 @@ describe('instruction discriminators', () => {
         const renderMap = renderProgram({
             instructions: [
                 instructionNode({
-                    arguments: [instructionArgumentNode({ name: 'amount', type: numberTypeNode('u64') })],
-                    name: 'addMemo',
+                    data: structTypeNode([structFieldTypeNode({ identifier: 'amount', type: integerTypeNode('u64') })]),
+                    identifier: 'addMemo',
                 }),
             ],
         });
@@ -332,13 +328,13 @@ describe('account discriminators', () => {
                         structFieldTypeNode({
                             defaultValue: bytesValueNode('base16', '17b7f83760d8ac60'),
                             defaultValueStrategy: 'omitted',
-                            name: 'discriminator',
-                            type: fixedSizeTypeNode(bytesTypeNode(), 8),
+                            identifier: 'discriminator',
+                            type: bytesTypeNode({ transforms: [fixedSizeTransformNode(8)] }),
                         }),
-                        structFieldTypeNode({ name: 'amount', type: numberTypeNode('u64') }),
+                        structFieldTypeNode({ identifier: 'amount', type: integerTypeNode('u64') }),
                     ]),
-                    discriminators: [fieldDiscriminatorNode('discriminator', 0)],
-                    name: 'bondingCurve',
+                    discriminators: [fieldDiscriminatorNode('discriminator')],
+                    identifier: 'bondingCurve',
                 }),
             ],
         });
@@ -361,29 +357,31 @@ describe('remainder-encoded fields', () => {
             accounts: [
                 accountNode({
                     data: structTypeNode([
-                        structFieldTypeNode({ name: 'version', type: numberTypeNode('u8') }),
-                        structFieldTypeNode({ name: 'payload', type: bytesTypeNode() }),
+                        structFieldTypeNode({ identifier: 'version', type: integerTypeNode('u8') }),
+                        structFieldTypeNode({ identifier: 'payload', type: bytesTypeNode() }),
                     ]),
-                    name: 'blob',
+                    identifier: 'blob',
                 }),
             ],
             instructions: [
                 instructionNode({
-                    arguments: [instructionArgumentNode({ name: 'memo', type: stringTypeNode('utf8') })],
-                    name: 'addMemo',
+                    data: structTypeNode([structFieldTypeNode({ identifier: 'memo', type: stringTypeNode('utf8') })]),
+                    identifier: 'addMemo',
                 }),
                 instructionNode({
-                    arguments: [
-                        instructionArgumentNode({
-                            name: 'amounts',
-                            type: arrayTypeNode(numberTypeNode('u64'), remainderCountNode()),
+                    data: structTypeNode([
+                        structFieldTypeNode({
+                            identifier: 'amounts',
+                            type: arrayTypeNode(integerTypeNode('u64'), remainderCountNode()),
                         }),
-                        instructionArgumentNode({
-                            name: 'prefixed',
-                            type: sizePrefixTypeNode(stringTypeNode('utf8'), numberTypeNode('u32')),
+                        structFieldTypeNode({
+                            identifier: 'prefixed',
+                            type: stringTypeNode('utf8', {
+                                transforms: [sizePrefixTransformNode(integerTypeNode('u32'))],
+                            }),
                         }),
-                    ],
-                    name: 'batch',
+                    ]),
+                    identifier: 'batch',
                 }),
             ],
         });
@@ -407,7 +405,7 @@ describe('remainder-encoded fields', () => {
 
 describe('go.mod generation', () => {
     it('emits a go.mod with the pinned Go dependencies when goModule is set', () => {
-        const root = rootNode(programNode({ name: 'test', publicKey: PROGRAM_ID }));
+        const root = rootNode(programNode({ identifier: 'test', publicKey: PROGRAM_ID }));
         const withGoMod = visit(root, getRenderMapVisitor({ goModule: 'github.com/acme/thing' }));
         expectContains(
             withGoMod,
@@ -424,31 +422,36 @@ describe('pda helpers', () => {
     const OTHER_PROGRAM_ID = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
     const utf8Seed = (text: string) => constantPdaSeedNode(bytesTypeNode(), bytesValueNode('utf8', text));
     const pdaAccount = (name: string, pda: ReturnType<typeof pdaNode>) =>
-        instructionAccountNode({ defaultValue: pdaValueNode(pda), isSigner: false, isWritable: false, name });
+        instructionAccountNode({
+            defaultValue: pdaValueNode(pda),
+            identifier: name,
+            isSigner: false,
+            isWritable: false,
+        });
 
     it('renders Find helpers for constant, variable, foreign-program and empty seeds', () => {
-        const global = pdaNode({ name: 'global', seeds: [utf8Seed('global')] });
-        const root = pdaNode({ name: 'root', seeds: [] });
+        const global = pdaNode({ identifier: 'global', seeds: [utf8Seed('global')] });
+        const root = pdaNode({ identifier: 'root', seeds: [] });
         const bondingCurve = pdaNode({
-            name: 'bondingCurve',
+            identifier: 'bondingCurve',
             seeds: [
                 utf8Seed('bonding-curve'),
                 variablePdaSeedNode('mint', publicKeyTypeNode()),
-                variablePdaSeedNode('index', numberTypeNode('u64')),
+                variablePdaSeedNode('index', integerTypeNode('u64')),
             ],
         });
         const pool = pdaNode({
-            name: 'pool',
+            identifier: 'pool',
             programId: OTHER_PROGRAM_ID,
-            seeds: [constantPdaSeedNode(numberTypeNode('u16'), numberValueNode(1))],
+            seeds: [constantPdaSeedNode(integerTypeNode('u16'), integerValueNode('1'))],
         });
         const renderMap = renderProgram({
             instructions: [
                 instructionNode({
                     accounts: [pdaAccount('bondingCurve', bondingCurve), pdaAccount('pool', pool)],
-                    name: 'buy',
+                    identifier: 'buy',
                 }),
-                instructionNode({ accounts: [pdaAccount('bondingCurve', bondingCurve)], name: 'sell' }),
+                instructionNode({ accounts: [pdaAccount('bondingCurve', bondingCurve)], identifier: 'sell' }),
             ],
             pdas: [global, root],
         });
@@ -489,7 +492,7 @@ describe('pda helpers', () => {
     });
 
     it('does not emit pdas.go when the program has no PDAs', () => {
-        const renderMap = renderProgram({ instructions: [instructionNode({ name: 'noop' })] });
+        const renderMap = renderProgram({ instructions: [instructionNode({ identifier: 'noop' })] });
         expect(renderMap.has('pdas.go')).toBe(false);
     });
 });
@@ -500,7 +503,7 @@ describe('optional accounts', () => {
             instructions: [
                 instructionNode({
                     accounts: [account('source'), account('fee', true), account('authority'), account('extra', true)],
-                    name: 'route',
+                    identifier: 'route',
                 }),
             ],
         });
@@ -519,7 +522,7 @@ describe('optional accounts', () => {
             instructions: [
                 instructionNode({
                     accounts: [account('source'), account('fee', true)],
-                    name: 'route',
+                    identifier: 'route',
                     optionalAccountStrategy: 'omitted',
                 }),
             ],
@@ -535,7 +538,7 @@ describe('optional accounts', () => {
 
     it('copies the account list when there are no optional accounts', () => {
         const renderMap = renderProgram({
-            instructions: [instructionNode({ accounts: [account('source')], name: 'route' })],
+            instructions: [instructionNode({ accounts: [account('source')], identifier: 'route' })],
         });
         expectContains(renderMap, 'instruction_route.go', 'copy(out, inst.AccountMetaSlice)');
         expectNotContains(renderMap, 'instruction_route.go', 'padded :=');

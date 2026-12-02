@@ -44,8 +44,8 @@ const (
 	LedgerTokenAccountDoesNotMatchError JupiterError = 0x177C
 	// InvalidTokenLedgerError - Invalid token ledger
 	InvalidTokenLedgerError JupiterError = 0x177D
-	// IncorrectTokenProgramIDError - Token program ID is invalid
-	IncorrectTokenProgramIDError JupiterError = 0x177E
+	// IncorrectTokenProgramIdError - Token program ID is invalid
+	IncorrectTokenProgramIdError JupiterError = 0x177E
 	// TokenProgramNotProvidedError - Token program not provided
 	TokenProgramNotProvidedError JupiterError = 0x177F
 	// SwapNotSupportedError - Swap not supported
@@ -103,7 +103,7 @@ func (e JupiterError) Error() string {
 		return "Token account doesn't match the ledger"
 	case InvalidTokenLedgerError:
 		return "Invalid token ledger"
-	case IncorrectTokenProgramIDError:
+	case IncorrectTokenProgramIdError:
 		return "Token program ID is invalid"
 	case TokenProgramNotProvidedError:
 		return "Token program not provided"

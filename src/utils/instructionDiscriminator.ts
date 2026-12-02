@@ -1,18 +1,17 @@
+import { pascalCase } from '@codama/fragments/casing';
 import {
     AccountNode,
     DiscriminatorNode,
-    InstructionArgumentNode,
     InstructionNode,
     isNode,
-    pascalCase,
-    resolveNestedTypeNode,
     StructFieldTypeNode,
     TypeNode,
-    VALUE_NODES,
     ValueNode,
 } from '@codama/nodes';
 
 import { getBytesFromBytesValueNode } from './codecs';
+import { getInstructionDataFields, getStructDataFields } from './dataFields';
+import { isLiteralValueNode } from './valueNodes';
 
 // A discriminator with a fixed byte representation that the generated codec
 // writes, validates and dispatches on.
@@ -57,20 +56,21 @@ export function getDiscriminatorBytes(type: TypeNode, value: ValueNode): number[
     if (isNode(value, 'arrayValueNode')) {
         const bytes: number[] = [];
         for (const item of value.items ?? []) {
-            if (!isNode(item, 'numberValueNode') || !Number.isInteger(item.number)) return null;
-            if (item.number < 0 || item.number > 255) return null;
-            bytes.push(item.number);
+            if (!isNode(item, 'integerValueNode')) return null;
+            const byte = Number(item.value);
+            if (byte < 0 || byte > 255) return null;
+            bytes.push(byte);
         }
         return bytes;
     }
 
-    if (isNode(value, 'numberValueNode')) {
-        const resolved = resolveNestedTypeNode(type);
-        if (!isNode(resolved, 'numberTypeNode')) return null;
+    if (isNode(value, 'integerValueNode')) {
+        const resolved = type;
+        if (!isNode(resolved, 'integerTypeNode')) return null;
         const width = NUMBER_WIDTHS[resolved.format];
-        if (!width || !Number.isInteger(value.number)) return null;
+        if (!width) return null;
 
-        const unsigned = BigInt.asUintN(width * 8, BigInt(value.number));
+        const unsigned = BigInt.asUintN(width * 8, BigInt(value.value));
         const bytes: number[] = [];
         for (let i = 0; i < width; i++) {
             bytes.push(Number((unsigned >> BigInt(8 * i)) & BigInt(0xff)));
@@ -90,23 +90,23 @@ export function getDiscriminatorBytes(type: TypeNode, value: ValueNode): number[
 // constant default return null and are left to the caller's fallback.
 export function getLeadingDiscriminator(scope: {
     discriminators: DiscriminatorNode[];
-    fields: InstructionArgumentNode[] | StructFieldTypeNode[];
+    fields: StructFieldTypeNode[];
     prefix: string;
 }): LeadingDiscriminator | null {
     for (const discriminator of scope.discriminators) {
         if (isNode(discriminator, 'fieldDiscriminatorNode')) {
-            const field = (scope.fields as { name: string }[]).find(f => f.name === discriminator.name) as
-                InstructionArgumentNode | StructFieldTypeNode | undefined;
-            if (!field?.defaultValue || !isNode(field.defaultValue, VALUE_NODES)) continue;
+            // Only discriminators on top-level fields, whose path is the field identifier, are supported.
+            const field = scope.fields.find(f => (f.identifier as string) === discriminator.path);
+            if (!field?.defaultValue || !isLiteralValueNode(field.defaultValue)) continue;
             if (field.defaultValueStrategy !== 'omitted') continue;
             const bytes = getDiscriminatorBytes(field.type, field.defaultValue);
             if (!bytes || bytes.length === 0) continue;
             return {
                 bytes,
-                fieldName: field.name,
+                fieldName: field.identifier,
                 kind: 'field',
                 offset: discriminator.offset,
-                varName: getDiscriminatorVarName(scope.prefix, discriminator.name),
+                varName: getDiscriminatorVarName(scope.prefix, discriminator.path),
             };
         }
         if (isNode(discriminator, 'constantDiscriminatorNode') && discriminator.offset === 0) {
@@ -127,15 +127,15 @@ export function getLeadingDiscriminator(scope: {
 export function getInstructionDiscriminator(node: InstructionNode): LeadingDiscriminator | null {
     return getLeadingDiscriminator({
         discriminators: node.discriminators ?? [],
-        fields: node.arguments ?? [],
-        prefix: node.name,
+        fields: getInstructionDataFields(node),
+        prefix: node.identifier,
     });
 }
 
 export function getAccountDiscriminator(node: AccountNode): LeadingDiscriminator | null {
     return getLeadingDiscriminator({
         discriminators: node.discriminators ?? [],
-        fields: resolveNestedTypeNode(node.data).fields ?? [],
-        prefix: node.name,
+        fields: getStructDataFields(node),
+        prefix: node.identifier,
     });
 }

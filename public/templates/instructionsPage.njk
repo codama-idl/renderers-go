@@ -6,55 +6,55 @@
 
 {{ discriminatorConstants }}
 
-// {{ instruction.name | pascalCase }} is the `{{ instruction.name | pascalCase }}` instruction.
-type {{ instruction.name | pascalCase }} struct {
+// {{ instruction.identifier | pascalCase }} is the `{{ instruction.identifier | pascalCase }}` instruction.
+type {{ instruction.identifier | pascalCase }} struct {
 {% for account in instruction.accounts %}
-	// [{{ loop.index0 }}] = {% if account.isWritable %}[WRITE{% if account.isSigner %}, SIGNER{% endif %}]{% elif account.isSigner %}[SIGNER]{% else %}[]{% endif %} {{ account.name | pascalCase }}
+	// [{{ loop.index0 }}] = {% if account.isWritable %}[WRITE{% if account.isSigner %}, SIGNER{% endif %}]{% elif account.isSigner %}[SIGNER]{% else %}[]{% endif %} {{ account.identifier | pascalCase }}
 {% endfor %}
 	ag_solanago.AccountMetaSlice `bin:"-" borsh_skip:"true"`
 {% for arg in instructionArgs %}
 {% if not arg.default %}
-	{{ arg.name | pascalCase }} {{ arg.type }}{% if arg.innerOptionType %} `bin:"optional"`{% endif %}
+	{{ arg.identifier | pascalCase }} {{ arg.type }}{% if arg.innerOptionType %} `bin:"optional"`{% endif %}
 
 {% endif %}
 {% endfor %}
 }
 
-// New{{ instruction.name | pascalCase }}InstructionBuilder creates a new `{{ instruction.name | pascalCase }}` instruction builder.
-func New{{ instruction.name | pascalCase }}InstructionBuilder() *{{ instruction.name | pascalCase }} {
-	nd := &{{ instruction.name | pascalCase }}{}
+// New{{ instruction.identifier | pascalCase }}InstructionBuilder creates a new `{{ instruction.identifier | pascalCase }}` instruction builder.
+func New{{ instruction.identifier | pascalCase }}InstructionBuilder() *{{ instruction.identifier | pascalCase }} {
+	nd := &{{ instruction.identifier | pascalCase }}{}
 	nd.AccountMetaSlice = make(ag_solanago.AccountMetaSlice, {{ instruction.accounts.length }})
 	return nd
 }
 
 {% for arg in instructionArgs %}
 {% if not arg.default %}
-// Set{{ arg.name | pascalCase }} sets the "{{ arg.name | snakeCase }}" parameter.
-func (inst *{{ instruction.name | pascalCase }}) Set{{ arg.name | pascalCase }}({{ arg.name | camelCase }} {{ arg.type }}) *{{ instruction.name | pascalCase }} {
-	inst.{{ arg.name | pascalCase }} = {{ arg.name | camelCase }}
+// Set{{ arg.identifier | pascalCase }} sets the "{{ arg.identifier | snakeCase }}" parameter.
+func (inst *{{ instruction.identifier | pascalCase }}) Set{{ arg.identifier | pascalCase }}({{ arg.identifier | camelCase }} {{ arg.type }}) *{{ instruction.identifier | pascalCase }} {
+	inst.{{ arg.identifier | pascalCase }} = {{ arg.identifier | camelCase }}
 	return inst
 }
 
 {% endif %}
 {% endfor %}
 {% for account in instruction.accounts %}
-// Set{{ account.name | pascalCase }}Account sets the "{{ account.name | snakeCase }}" account.
-func (inst *{{ instruction.name | pascalCase }}) Set{{ account.name | pascalCase }}Account({{ account.name | camelCase }} ag_solanago.PublicKey) *{{ instruction.name | pascalCase }} {
+// Set{{ account.identifier | pascalCase }}Account sets the "{{ account.identifier | snakeCase }}" account.
+func (inst *{{ instruction.identifier | pascalCase }}) Set{{ account.identifier | pascalCase }}Account({{ account.identifier | camelCase }} ag_solanago.PublicKey) *{{ instruction.identifier | pascalCase }} {
 {% if account.isSigner === 'either' %}
-	inst.AccountMetaSlice[{{ loop.index0 }}] = ag_solanago.Meta({{ account.name | camelCase }}){% if account.isWritable %}.WRITE(){% endif %}
+	inst.AccountMetaSlice[{{ loop.index0 }}] = ag_solanago.Meta({{ account.identifier | camelCase }}){% if account.isWritable %}.WRITE(){% endif %}
 
 {% elif account.isSigner %}
-	inst.AccountMetaSlice[{{ loop.index0 }}] = ag_solanago.Meta({{ account.name | camelCase }}).SIGNER(){% if account.isWritable %}.WRITE(){% endif %}
+	inst.AccountMetaSlice[{{ loop.index0 }}] = ag_solanago.Meta({{ account.identifier | camelCase }}).SIGNER(){% if account.isWritable %}.WRITE(){% endif %}
 
 {% else %}
-	inst.AccountMetaSlice[{{ loop.index0 }}] = ag_solanago.Meta({{ account.name | camelCase }}){% if account.isWritable %}.WRITE(){% endif %}
+	inst.AccountMetaSlice[{{ loop.index0 }}] = ag_solanago.Meta({{ account.identifier | camelCase }}){% if account.isWritable %}.WRITE(){% endif %}
 
 {% endif %}
 	return inst
 }
 
-// Get{{ account.name | pascalCase }}Account gets the "{{ account.name | snakeCase }}" account.
-func (inst *{{ instruction.name | pascalCase }}) Get{{ account.name | pascalCase }}Account() *ag_solanago.AccountMeta {
+// Get{{ account.identifier | pascalCase }}Account gets the "{{ account.identifier | snakeCase }}" account.
+func (inst *{{ instruction.identifier | pascalCase }}) Get{{ account.identifier | pascalCase }}Account() *ag_solanago.AccountMeta {
 	return inst.AccountMetaSlice[{{ loop.index0 }}]
 }
 
@@ -62,7 +62,7 @@ func (inst *{{ instruction.name | pascalCase }}) Get{{ account.name | pascalCase
 
 // Build wraps the instruction in an Instruction. The result aliases the
 // builder: later Set* calls are visible through the returned Instruction.
-func (inst *{{ instruction.name | pascalCase }}) Build() *Instruction {
+func (inst *{{ instruction.identifier | pascalCase }}) Build() *Instruction {
 	return &Instruction{BaseVariant: ag_binary.BaseVariant{
 		Impl:   inst,
 {% if discriminatorVar %}
@@ -76,7 +76,7 @@ func (inst *{{ instruction.name | pascalCase }}) Build() *Instruction {
 // ValidateAndBuild validates the instruction parameters and accounts;
 // if there is a validation error, it returns the error.
 // Otherwise, it builds and returns the instruction.
-func (inst *{{ instruction.name | pascalCase }}) ValidateAndBuild() (*Instruction, error) {
+func (inst *{{ instruction.identifier | pascalCase }}) ValidateAndBuild() (*Instruction, error) {
 	if err := inst.Validate(); err != nil {
 		return nil, err
 	}
@@ -84,11 +84,11 @@ func (inst *{{ instruction.name | pascalCase }}) ValidateAndBuild() (*Instructio
 }
 
 // Validate checks that every required account has been set.
-func (inst *{{ instruction.name | pascalCase }}) Validate() error {
+func (inst *{{ instruction.identifier | pascalCase }}) Validate() error {
 {% for account in instruction.accounts %}
 {% if not account.isOptional %}
 	if inst.AccountMetaSlice[{{ loop.index0 }}] == nil {
-		return errors.New("accounts.{{ account.name | pascalCase }} is not set")
+		return errors.New("accounts.{{ account.identifier | pascalCase }} is not set")
 	}
 {% endif %}
 {% endfor %}
@@ -103,7 +103,7 @@ func (inst *{{ instruction.name | pascalCase }}) Validate() error {
 {% else %}
 // Unset optional accounts are passed as the program id, as the program expects.
 {% endif %}
-func (inst *{{ instruction.name | pascalCase }}) GetAccounts() (out []*ag_solanago.AccountMeta) {
+func (inst *{{ instruction.identifier | pascalCase }}) GetAccounts() (out []*ag_solanago.AccountMeta) {
 	out = make([]*ag_solanago.AccountMeta, 0, len(inst.AccountMetaSlice))
 	for i, meta := range inst.AccountMetaSlice {
 {% if optionalAccountIndexes.length == 1 %}
@@ -131,7 +131,7 @@ func (inst *{{ instruction.name | pascalCase }}) GetAccounts() (out []*ag_solana
 	return out
 }
 {% else %}
-func (inst *{{ instruction.name | pascalCase }}) GetAccounts() (out []*ag_solanago.AccountMeta) {
+func (inst *{{ instruction.identifier | pascalCase }}) GetAccounts() (out []*ag_solanago.AccountMeta) {
 	out = make([]*ag_solanago.AccountMeta, len(inst.AccountMetaSlice))
 	copy(out, inst.AccountMetaSlice)
 	return out
@@ -140,7 +140,7 @@ func (inst *{{ instruction.name | pascalCase }}) GetAccounts() (out []*ag_solana
 
 // SetAccounts binds decoded account metas to the instruction. Missing
 // optional accounts are padded with nil; extra (remaining) accounts are kept.
-func (inst *{{ instruction.name | pascalCase }}) SetAccounts(accounts []*ag_solanago.AccountMeta) error {
+func (inst *{{ instruction.identifier | pascalCase }}) SetAccounts(accounts []*ag_solanago.AccountMeta) error {
 {% if minRequiredAccounts > 0 %}
 	if len(accounts) < {{ minRequiredAccounts }} {
 		return fmt.Errorf("not enough accounts: expected at least {{ minRequiredAccounts }}, got %d", len(accounts))
@@ -159,7 +159,7 @@ func (inst *{{ instruction.name | pascalCase }}) SetAccounts(accounts []*ag_sola
 
 // MarshalWithEncoder writes the instruction data: its discriminator, if any,
 // followed by the arguments in IDL order.
-func (inst *{{ instruction.name | pascalCase }}) MarshalWithEncoder(encoder *ag_binary.Encoder) error {
+func (inst *{{ instruction.identifier | pascalCase }}) MarshalWithEncoder(encoder *ag_binary.Encoder) error {
 {% if discriminatorKind == 'constant' %}
 	if err := encoder.WriteBytes({{ discriminatorVar }}, false); err != nil {
 		return err
@@ -175,7 +175,7 @@ func (inst *{{ instruction.name | pascalCase }}) MarshalWithEncoder(encoder *ag_
 		return err
 	}
 {% elif arg.innerOptionType %}
-	if inst.{{ arg.name | pascalCase }} == nil {
+	if inst.{{ arg.identifier | pascalCase }} == nil {
 		if err := encoder.WriteBool(false); err != nil {
 			return err
 		}
@@ -183,26 +183,26 @@ func (inst *{{ instruction.name | pascalCase }}) MarshalWithEncoder(encoder *ag_
 		if err := encoder.WriteBool(true); err != nil {
 			return err
 		}
-		if err := encoder.Encode(*inst.{{ arg.name | pascalCase }}); err != nil {
+		if err := encoder.Encode(*inst.{{ arg.identifier | pascalCase }}); err != nil {
 			return err
 		}
 	}
 {% elif arg.remainder == 'string' %}
-	if err := encoder.WriteBytes([]byte(inst.{{ arg.name | pascalCase }}), false); err != nil {
+	if err := encoder.WriteBytes([]byte(inst.{{ arg.identifier | pascalCase }}), false); err != nil {
 		return err
 	}
 {% elif arg.remainder == 'bytes' %}
-	if err := encoder.WriteBytes(inst.{{ arg.name | pascalCase }}, false); err != nil {
+	if err := encoder.WriteBytes(inst.{{ arg.identifier | pascalCase }}, false); err != nil {
 		return err
 	}
 {% elif arg.remainder == 'array' %}
-	for _, item := range inst.{{ arg.name | pascalCase }} {
+	for _, item := range inst.{{ arg.identifier | pascalCase }} {
 		if err := encoder.Encode(item); err != nil {
 			return err
 		}
 	}
 {% else %}
-	if err := encoder.Encode(inst.{{ arg.name | pascalCase }}); err != nil {
+	if err := encoder.Encode(inst.{{ arg.identifier | pascalCase }}); err != nil {
 		return err
 	}
 {% endif %}
@@ -212,12 +212,12 @@ func (inst *{{ instruction.name | pascalCase }}) MarshalWithEncoder(encoder *ag_
 
 // UnmarshalWithDecoder reads the instruction data, rejecting it when the
 // discriminator does not match.
-func (inst *{{ instruction.name | pascalCase }}) UnmarshalWithDecoder(decoder *ag_binary.Decoder) error {
+func (inst *{{ instruction.identifier | pascalCase }}) UnmarshalWithDecoder(decoder *ag_binary.Decoder) error {
 {% if discriminatorKind == 'constant' %}
 	if got, err := decoder.ReadNBytes(len({{ discriminatorVar }})); err != nil {
 		return err
 	} else if !bytes.Equal(got, {{ discriminatorVar }}) {
-		return fmt.Errorf("invalid discriminator for {{ instruction.name | pascalCase }}: got %x, want %x", got, {{ discriminatorVar }})
+		return fmt.Errorf("invalid discriminator for {{ instruction.identifier | pascalCase }}: got %x, want %x", got, {{ discriminatorVar }})
 	}
 {% endif %}
 {% for arg in instructionArgs %}
@@ -225,7 +225,7 @@ func (inst *{{ instruction.name | pascalCase }}) UnmarshalWithDecoder(decoder *a
 	if got, err := decoder.ReadNBytes(len({{ discriminatorVar }})); err != nil {
 		return err
 	} else if !bytes.Equal(got, {{ discriminatorVar }}) {
-		return fmt.Errorf("invalid discriminator for {{ instruction.name | pascalCase }}: got %x, want %x", got, {{ discriminatorVar }})
+		return fmt.Errorf("invalid discriminator for {{ instruction.identifier | pascalCase }}: got %x, want %x", got, {{ discriminatorVar }})
 	}
 {% elif arg.default %}
 	{
@@ -242,31 +242,31 @@ func (inst *{{ instruction.name | pascalCase }}) UnmarshalWithDecoder(decoder *a
 		if err := decoder.Decode(&val); err != nil {
 			return err
 		}
-		inst.{{ arg.name | pascalCase }} = &val
+		inst.{{ arg.identifier | pascalCase }} = &val
 	}
 {% elif arg.remainder == 'string' %}
 	data, err := decoder.ReadNBytes(decoder.Remaining())
 	if err != nil {
 		return err
 	}
-	inst.{{ arg.name | pascalCase }} = string(data)
+	inst.{{ arg.identifier | pascalCase }} = string(data)
 {% elif arg.remainder == 'bytes' %}
 	data, err := decoder.ReadNBytes(decoder.Remaining())
 	if err != nil {
 		return err
 	}
-	inst.{{ arg.name | pascalCase }} = data
+	inst.{{ arg.identifier | pascalCase }} = data
 {% elif arg.remainder == 'array' %}
-	inst.{{ arg.name | pascalCase }} = nil
+	inst.{{ arg.identifier | pascalCase }} = nil
 	for decoder.Remaining() > 0 {
 		var item {{ arg.itemType }}
 		if err := decoder.Decode(&item); err != nil {
 			return err
 		}
-		inst.{{ arg.name | pascalCase }} = append(inst.{{ arg.name | pascalCase }}, item)
+		inst.{{ arg.identifier | pascalCase }} = append(inst.{{ arg.identifier | pascalCase }}, item)
 	}
 {% else %}
-	if err := decoder.Decode(&inst.{{ arg.name | pascalCase }}); err != nil {
+	if err := decoder.Decode(&inst.{{ arg.identifier | pascalCase }}); err != nil {
 		return err
 	}
 {% endif %}

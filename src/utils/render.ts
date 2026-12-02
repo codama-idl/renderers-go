@@ -1,12 +1,20 @@
 import { dirname as pathDirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { camelCase, kebabCase, pascalCase, snakeCase, titleCase } from '@codama/nodes';
+import { camelCase, kebabCase, pascalCase, snakeCase, titleCase } from '@codama/fragments/casing';
+import { getTextNodeContent, TextNode } from '@codama/nodes';
 import nunjucks, { ConfigureOptions as NunJucksOptions } from 'nunjucks';
 
-export function goDocComment(docs: string[], _name?: string): string {
-    if (docs.length <= 0) return '';
-    const lines = docs.map(doc => `// ${doc}`);
+/** Splits docs, either the `string | TextNode` docs of a v2 node or a list of lines, into lines. */
+export function getDocLines(docs: string[] | TextNode | string | undefined): string[] {
+    if (Array.isArray(docs)) return docs;
+    const content = docs ? getTextNodeContent(docs) : '';
+    return content ? content.split('\n') : [];
+}
+
+export function goDocComment(docs: string[] | TextNode | string | undefined, _name?: string): string {
+    const lines = getDocLines(docs).map(doc => `// ${doc}`);
+    if (lines.length <= 0) return '';
     return `${lines.join('\n')}\n`;
 }
 
@@ -21,6 +29,8 @@ export const render = (template: string, context?: object, options?: NunJucksOpt
     env.addFilter('kebabCase', kebabCase);
     env.addFilter('titleCase', titleCase);
     env.addFilter('upper', (str: string) => str.toUpperCase());
-    env.addFilter('goDocComment', (docs: string[]) => goDocComment(docs));
+    env.addFilter('goDocComment', (docs: string[] | TextNode | string | undefined) => goDocComment(docs));
+    env.addFilter('docLines', getDocLines);
+    env.addFilter('text', (value: TextNode | string) => getTextNodeContent(value));
     return env.render(template, context);
 };

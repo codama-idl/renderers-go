@@ -1,13 +1,10 @@
+import { pascalCase } from '@codama/fragments/casing';
 import {
     ConstantDiscriminatorNode,
     DiscriminatorNode,
     FieldDiscriminatorNode,
-    InstructionArgumentNode,
-    isNode,
     isNodeFilter,
-    pascalCase,
     StructFieldTypeNode,
-    VALUE_NODES,
 } from '@codama/nodes';
 import { visit } from '@codama/visitors-core';
 
@@ -16,6 +13,7 @@ import { ImportMap } from '../ImportMap';
 import { renderValueNode } from '../renderValueNodeVisitor';
 import { getDiscriminatorBytes, getDiscriminatorVarName } from './instructionDiscriminator';
 import { GetImportFromFunction } from './linkOverrides';
+import { isLiteralValueNode } from './valueNodes';
 
 type Fragment = { imports: ImportMap; render: string };
 
@@ -27,7 +25,7 @@ function mergeFragments(fragments: Fragment[], merge: (parts: string[]) => strin
 
 export function getDiscriminatorConstants(scope: {
     discriminatorNodes: DiscriminatorNode[];
-    fields: InstructionArgumentNode[] | StructFieldTypeNode[];
+    fields: StructFieldTypeNode[];
     getImportFrom: GetImportFromFunction;
     prefix: string;
     typeManifestVisitor: ReturnType<typeof getTypeManifestVisitor>;
@@ -43,7 +41,7 @@ function getDiscriminatorConstant(
     discriminatorNode: DiscriminatorNode,
     scope: {
         discriminatorNodes: DiscriminatorNode[];
-        fields: InstructionArgumentNode[] | StructFieldTypeNode[];
+        fields: StructFieldTypeNode[];
         getImportFrom: GetImportFromFunction;
         prefix: string;
         typeManifestVisitor: ReturnType<typeof getTypeManifestVisitor>;
@@ -85,7 +83,7 @@ function getConstantDiscriminatorConstant(
 function getFieldDiscriminatorConstant(
     discriminatorNode: FieldDiscriminatorNode,
     scope: {
-        fields: InstructionArgumentNode[] | StructFieldTypeNode[];
+        fields: StructFieldTypeNode[];
         getImportFrom: GetImportFromFunction;
         prefix: string;
         typeManifestVisitor: ReturnType<typeof getTypeManifestVisitor>;
@@ -93,12 +91,13 @@ function getFieldDiscriminatorConstant(
 ): Fragment | null {
     const { fields, prefix, getImportFrom, typeManifestVisitor } = scope;
 
-    const field = fields.find(f => f.name === discriminatorNode.name);
-    if (!field || !field.defaultValue || !isNode(field.defaultValue, VALUE_NODES)) {
+    // Only discriminators on top-level fields, whose path is the field identifier, get a constant.
+    const field = fields.find(f => (f.identifier as string) === discriminatorNode.path);
+    if (!field || !field.defaultValue || !isLiteralValueNode(field.defaultValue)) {
         return null;
     }
 
-    const name = getDiscriminatorVarName(prefix, discriminatorNode.name);
+    const name = getDiscriminatorVarName(prefix, discriminatorNode.path);
     const bytes = getDiscriminatorBytes(field.type, field.defaultValue);
     if (bytes) return getBytesConstant(name, bytes);
 

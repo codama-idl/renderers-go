@@ -1,22 +1,22 @@
-import { logWarn } from '@codama/errors';
+import { CODAMA_ERROR__VERSION_MISMATCH, CodamaError, logWarn } from '@codama/errors';
+import { addToRenderMap, createRenderMap, mergeRenderMaps } from '@codama/fragments';
+import { camelCase, pascalCase, snakeCase } from '@codama/fragments/casing';
 import {
+    CODAMA_VERSION,
     getAllAccounts,
     getAllDefinedTypes,
     getAllInstructionsWithSubs,
     getAllPrograms,
+    getCodamaVersionMajor,
     InstructionNode,
     isNode,
     isNodeFilter,
-    pascalCase,
     ProgramNode,
-    resolveNestedTypeNode,
-    snakeCase,
-    structTypeNodeFromInstructionArgumentNodes,
-    VALUE_NODES,
+    structTypeNode,
 } from '@codama/nodes';
-import { addToRenderMap, createRenderMap, mergeRenderMaps } from '@codama/renderers-core';
 import {
     extendVisitor,
+    interceptFirstVisitVisitor,
     LinkableDictionary,
     NodeStack,
     pipe,
@@ -35,8 +35,11 @@ import {
     getAccountDiscriminator,
     getDiscriminatorConstants,
     getImportFromFactory,
+    getInstructionDataFields,
     getInstructionDiscriminator,
     getRemainderEncoding,
+    getStructDataFields,
+    isLiteralValueNode,
     LinkOverrides,
     render,
 } from './utils';
@@ -74,12 +77,12 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                     typeManifest.imports.add('github.com/gagliardetto/binary');
 
                     // Discriminator constants.
-                    const fields = resolveNestedTypeNode(node.data).fields ?? [];
+                    const fields = getStructDataFields(node);
                     const discriminatorConstants = getDiscriminatorConstants({
                         discriminatorNodes: node.discriminators ?? [],
                         fields,
                         getImportFrom,
-                        prefix: node.name,
+                        prefix: node.identifier,
                         typeManifestVisitor,
                     });
 
@@ -91,8 +94,7 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                         if (isNode(seed, 'variablePdaSeedNode')) {
                             const seedManifest = visit(seed.type, typeManifestVisitor);
                             seedsImports.mergeWith(seedManifest.imports);
-                            const resolvedType = resolveNestedTypeNode(seed.type);
-                            return { ...seed, resolvedType, typeManifest: seedManifest };
+                            return { ...seed, resolvedType: seed.type, typeManifest: seedManifest };
                         }
                         if (isNode(seed.value, 'programIdValueNode')) {
                             return seed;
@@ -100,8 +102,7 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                         const seedManifest = visit(seed.type, typeManifestVisitor);
                         const valueManifest = renderValueNode(seed.value, getImportFrom, true, { linkables, stack });
                         seedsImports.mergeWith(valueManifest.imports);
-                        const resolvedType = resolveNestedTypeNode(seed.type);
-                        return { ...seed, resolvedType, typeManifest: seedManifest, valueManifest };
+                        return { ...seed, resolvedType: seed.type, typeManifest: seedManifest, valueManifest };
                     });
                     const hasVariableSeeds = pdaSeeds.filter(isNodeFilter('variablePdaSeedNode')).length > 0;
                     const constantSeeds = seeds
@@ -124,9 +125,9 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                     // Account fields for field-by-field encoding/decoding.
                     const accountFields: {
                         discriminator: boolean;
+                        identifier: string;
                         innerOptionType: string | null;
                         itemType: string | null;
-                        name: string;
                         remainder: string | null;
                     }[] = [];
 
@@ -134,7 +135,7 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                         const fieldTypeVisitor = getTypeManifestVisitor({
                             getImportFrom,
                             nestedStruct: true,
-                            parentName: pascalCase(node.name),
+                            parentName: pascalCase(node.identifier),
                         });
                         const manifest = visit(field.type, fieldTypeVisitor);
                         const innerOptionType = isNode(field.type, 'optionTypeNode')
@@ -142,15 +143,15 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                             : null;
                         const remainder = getRemainderEncoding(field.type);
                         accountFields.push({
-                            discriminator: accountDiscriminator?.fieldName === field.name,
+                            discriminator: accountDiscriminator?.fieldName === field.identifier,
+                            identifier: field.identifier,
                             innerOptionType,
                             itemType: remainder?.item ? visit(remainder.item, fieldTypeVisitor).type : null,
-                            name: field.name,
                             remainder: remainder?.kind ?? null,
                         });
                     });
 
-                    return createRenderMap(`account_${snakeCase(node.name)}.go`, {
+                    return createRenderMap(`account_${snakeCase(node.identifier)}.go`, {
                         content: render('accountsPage.njk', {
                             account: node,
                             accountFields,
@@ -160,7 +161,7 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                             discriminatorVar: accountDiscriminator?.varName ?? null,
                             hasVariableSeeds,
                             imports: imports.mergeWith(discriminatorConstants.imports).toString(dependencyMap),
-                            packageName: snakeCase(program?.name ?? 'generated'),
+                            packageName: snakeCase(program?.identifier ?? 'generated'),
                             pda,
                             program,
                             seeds,
@@ -173,11 +174,11 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                     const typeManifest = visit(node, typeManifestVisitor);
                     const imports = new ImportMap().mergeWithManifest(typeManifest);
 
-                    return createRenderMap(`type_${snakeCase(node.name)}.go`, {
+                    return createRenderMap(`type_${snakeCase(node.identifier)}.go`, {
                         content: render('definedTypesPage.njk', {
                             definedType: node,
                             imports: imports.toString(dependencyMap),
-                            packageName: snakeCase(program?.name ?? 'generated'),
+                            packageName: snakeCase(program?.identifier ?? 'generated'),
                             typeManifest,
                         }),
                     });
@@ -191,7 +192,7 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                     // (or dropped) in GetAccounts, and only the accounts up to the last
                     // required one must be present when decoding.
                     const instructionAccounts = node.accounts ?? [];
-                    const instructionArguments = node.arguments ?? [];
+                    const instructionArguments = getInstructionDataFields(node);
                     const optionalAccountIndexes = instructionAccounts.flatMap((account, index) =>
                         account.isOptional ? [index] : [],
                     );
@@ -217,7 +218,7 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                     const accountsAndArgsConflicts = getConflictsForInstructionAccountsAndArgs(node);
                     if (accountsAndArgsConflicts.length > 0) {
                         logWarn(
-                            `[Go] Accounts and args of instruction [${node.name}] have the following ` +
+                            `[Go] Accounts and args of instruction [${node.identifier}] have the following ` +
                                 `conflicting attributes [${accountsAndArgsConflicts.join(', ')}]. ` +
                                 `Thus, the conflicting arguments will be suffixed with "Arg". ` +
                                 'You may want to rename the conflicting attributes.',
@@ -229,7 +230,7 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                         discriminatorNodes: node.discriminators ?? [],
                         fields: instructionArguments,
                         getImportFrom,
-                        prefix: node.name,
+                        prefix: node.identifier,
                         typeManifestVisitor,
                     });
 
@@ -237,9 +238,9 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                     const instructionArgs: {
                         default: boolean;
                         discriminator: boolean;
+                        identifier: string;
                         innerOptionType: string | null;
                         itemType: string | null;
-                        name: string;
                         optional: boolean;
                         remainder: string | null;
                         type: string;
@@ -252,7 +253,7 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                         const argumentVisitor = getTypeManifestVisitor({
                             getImportFrom,
                             nestedStruct: true,
-                            parentName: `${pascalCase(node.name)}InstructionData`,
+                            parentName: `${pascalCase(node.identifier)}InstructionData`,
                         });
                         const manifest = visit(argument.type, argumentVisitor);
                         imports.mergeWith(manifest.imports);
@@ -260,7 +261,7 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                             ? manifest.type.slice(1) // Remove the leading '*' from *T
                             : null;
 
-                        const hasDefaultValue = !!argument.defaultValue && isNode(argument.defaultValue, VALUE_NODES);
+                        const hasDefaultValue = !!argument.defaultValue && isLiteralValueNode(argument.defaultValue);
                         let renderValue: string | null = null;
                         if (hasDefaultValue) {
                             const { imports: argImports, render: value } = renderValueNode(
@@ -276,17 +277,17 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                         hasArgs = hasArgs || argument.defaultValueStrategy !== 'omitted';
                         hasOptional = hasOptional || (hasDefaultValue && argument.defaultValueStrategy !== 'omitted');
 
-                        const name = accountsAndArgsConflicts.includes(argument.name)
-                            ? `${argument.name}Arg`
-                            : argument.name;
+                        const identifier = accountsAndArgsConflicts.includes(camelCase(argument.identifier))
+                            ? `${argument.identifier}Arg`
+                            : argument.identifier;
 
                         const remainder = getRemainderEncoding(argument.type);
                         instructionArgs.push({
                             default: hasDefaultValue && argument.defaultValueStrategy === 'omitted',
-                            discriminator: discriminator?.fieldName === argument.name,
+                            discriminator: discriminator?.fieldName === argument.identifier,
+                            identifier,
                             innerOptionType,
                             itemType: remainder?.item ? visit(remainder.item, argumentVisitor).type : null,
-                            name,
                             optional: hasDefaultValue && argument.defaultValueStrategy !== 'omitted',
                             remainder: remainder?.kind ?? null,
                             type: manifest.type,
@@ -294,14 +295,14 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                         });
                     });
 
-                    const struct = structTypeNodeFromInstructionArgumentNodes(instructionArguments);
+                    const struct = structTypeNode(instructionArguments);
                     const structVisitor = getTypeManifestVisitor({
                         getImportFrom,
-                        parentName: `${pascalCase(node.name)}InstructionData`,
+                        parentName: `${pascalCase(node.identifier)}InstructionData`,
                     });
                     const typeManifest = visit(struct, structVisitor);
 
-                    return createRenderMap(`instruction_${snakeCase(node.name)}.go`, {
+                    return createRenderMap(`instruction_${snakeCase(node.identifier)}.go`, {
                         content: render('instructionsPage.njk', {
                             discriminatorConstants: discriminatorConstants.render,
                             discriminatorKind: discriminator?.kind ?? null,
@@ -314,7 +315,7 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                             minRequiredAccounts,
                             optionalAccountIndexes,
                             optionalAccountStrategy: node.optionalAccountStrategy ?? 'programId',
-                            packageName: snakeCase(program?.name ?? 'generated'),
+                            packageName: snakeCase(program?.identifier ?? 'generated'),
                             program,
                             typeManifest,
                         }),
@@ -342,7 +343,7 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                             content: render('errorsPage.njk', {
                                 errors: node.errors ?? [],
                                 imports: new ImportMap().toString(dependencyMap),
-                                packageName: snakeCase(node.name),
+                                packageName: snakeCase(node.identifier),
                                 program: node,
                             }),
                         });
@@ -356,7 +357,7 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                             content: render('pdasPage.njk', {
                                 foreignPrograms: pdaRegistry.foreignPrograms,
                                 imports: pdasImports.toString(dependencyMap),
-                                packageName: snakeCase(node.name),
+                                packageName: snakeCase(node.identifier),
                                 pdas: pdaRegistry.entries,
                                 program: node,
                             }),
@@ -389,7 +390,7 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                                 ? [
                                       {
                                           bytes: discriminator.bytes,
-                                          name: instruction.name,
+                                          identifier: instruction.identifier as string,
                                           offset: discriminator.offset,
                                           varName: discriminator.varName,
                                       },
@@ -398,7 +399,8 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                         })
                         .sort(
                             (a, b) =>
-                                b.offset + b.bytes.length - (a.offset + a.bytes.length) || a.name.localeCompare(b.name),
+                                b.offset + b.bytes.length - (a.offset + a.bytes.length) ||
+                                a.identifier.localeCompare(b.identifier),
                         );
                     const singleUndiscriminatedInstruction =
                         instructionsToExport.length === 1 && decodableInstructions.length === 0
@@ -406,11 +408,11 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                             : null;
 
                     if (instructionsToExport.length > 1) {
-                        const decodableNames = new Set(decodableInstructions.map(i => i.name));
-                        const undecodable = instructionsToExport.filter(i => !decodableNames.has(i.name));
+                        const decodableNames = new Set<string>(decodableInstructions.map(i => i.identifier));
+                        const undecodable = instructionsToExport.filter(i => !decodableNames.has(i.identifier));
                         if (undecodable.length > 0) {
                             logWarn(
-                                `[Go] Instructions [${undecodable.map(i => i.name).join(', ')}] have no leading ` +
+                                `[Go] Instructions [${undecodable.map(i => i.identifier).join(', ')}] have no leading ` +
                                     'constant discriminator and cannot be decoded by DecodeInstruction.',
                             );
                         }
@@ -421,11 +423,11 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                         const previous = seenDiscriminators.get(key);
                         if (previous) {
                             logWarn(
-                                `[Go] Instructions [${previous}] and [${instruction.name}] share the same ` +
+                                `[Go] Instructions [${previous}] and [${instruction.identifier}] share the same ` +
                                     'discriminator; DecodeInstruction will always pick the former.',
                             );
                         } else {
-                            seenDiscriminators.set(key, instruction.name);
+                            seenDiscriminators.set(key, instruction.identifier);
                         }
                     });
 
@@ -435,7 +437,8 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                         definedTypesToExport,
                         hasAnythingToExport,
                         instructionsToExport,
-                        packageName: programsToExport.length > 0 ? snakeCase(programsToExport[0].name) : 'generated',
+                        packageName:
+                            programsToExport.length > 0 ? snakeCase(programsToExport[0].identifier) : 'generated',
                         programsToExport,
                         root: node,
                         singleUndiscriminatedInstruction,
@@ -454,13 +457,29 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
             }),
         v => recordNodeStackVisitor(v, stack),
         v => recordLinkablesOnFirstVisitVisitor(v, linkables),
+        // Trees of another major version of the Codama standard have other node kinds and attributes,
+        // so they are rejected before rendering anything.
+        v =>
+            interceptFirstVisitVisitor(v, (node, next) => {
+                if (
+                    isNode(node, 'rootNode') &&
+                    getCodamaVersionMajor(node.version) !== getCodamaVersionMajor(CODAMA_VERSION)
+                ) {
+                    throw new CodamaError(CODAMA_ERROR__VERSION_MISMATCH, {
+                        codamaVersion: CODAMA_VERSION,
+                        rootVersion: node.version,
+                    });
+                }
+                return next(node);
+            }),
     );
 }
 
 function getConflictsForInstructionAccountsAndArgs(instruction: InstructionNode): string[] {
     const allNames = [
-        ...(instruction.accounts ?? []).map(account => account.name),
-        ...(instruction.arguments ?? []).map(argument => argument.name),
+        // Compare camelCase forms, which the templates turn into the same Go names.
+        ...(instruction.accounts ?? []).map(account => camelCase(account.identifier)),
+        ...getInstructionDataFields(instruction).map(argument => camelCase(argument.identifier)),
     ];
     const duplicates = allNames.filter((e, i, a) => a.indexOf(e) !== i);
     return [...new Set(duplicates)];

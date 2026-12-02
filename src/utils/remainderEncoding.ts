@@ -10,10 +10,17 @@ export type RemainderEncoding = {
 };
 
 export function getRemainderEncoding(type: TypeNode): RemainderEncoding | null {
+    // Types with transforms, e.g. size-prefixed strings, are not remainder-encoded.
+    if ((type.transforms ?? []).length > 0) return null;
     if (isNode(type, 'stringTypeNode')) return { item: null, kind: 'string' };
     if (isNode(type, 'bytesTypeNode')) return { item: null, kind: 'bytes' };
     if (isNode(type, 'arrayTypeNode') && isNode(type.count, 'remainderCountNode')) {
-        if (isNode(type.item, 'numberTypeNode') && type.item.format === 'u8') return { item: null, kind: 'bytes' };
+        if (
+            isNode(type.item, 'integerTypeNode') &&
+            type.item.format === 'u8' &&
+            (type.item.transforms ?? []).length === 0
+        )
+            return { item: null, kind: 'bytes' };
         return { item: type.item, kind: 'array' };
     }
     return null;

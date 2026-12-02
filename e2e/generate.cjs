@@ -6,7 +6,7 @@ const path = require('node:path');
 const process = require('node:process');
 
 const { rootNode } = require('@codama/nodes');
-const { readJson } = require('@codama/renderers-core');
+const { readJson } = require('@codama/fragments');
 const { visit } = require('@codama/visitors-core');
 
 const { renderGoMod, renderVisitor } = require('../dist/index.node.cjs');
