@@ -6,22 +6,22 @@ import (
 	"fmt"
 )
 
-// {{ program.name | pascalCase }}Error represents a program-specific error.
-type {{ program.name | pascalCase }}Error uint32
+// {{ program.identifier | pascalCase }}Error represents a program-specific error.
+type {{ program.identifier | pascalCase }}Error uint32
 
 const (
 {% for error in errors | sort(false, false, 'code') %}
-	// {{ error.name | pascalCase }}Error - {{ error.message }}
-	{{ error.name | pascalCase }}Error {{ program.name | pascalCase }}Error = 0x{{ error.code.toString(16) | upper }}
+	// {{ error.identifier | pascalCase }}Error - {{ error.message | text }}
+	{{ error.identifier | pascalCase }}Error {{ program.identifier | pascalCase }}Error = 0x{{ error.code.toString(16) | upper }}
 {% endfor %}
 )
 
 // Error returns the message the program associates with the error code.
-func (e {{ program.name | pascalCase }}Error) Error() string {
+func (e {{ program.identifier | pascalCase }}Error) Error() string {
 	switch e {
 {% for error in errors | sort(false, false, 'code') %}
-	case {{ error.name | pascalCase }}Error:
-		return "{{ error.message }}"
+	case {{ error.identifier | pascalCase }}Error:
+		return "{{ error.message | text }}"
 {% endfor %}
 	default:
 		return fmt.Sprintf("unknown error: %d", e)
@@ -29,7 +29,7 @@ func (e {{ program.name | pascalCase }}Error) Error() string {
 }
 
 // Code returns the numeric error code as emitted by the program.
-func (e {{ program.name | pascalCase }}Error) Code() uint32 {
+func (e {{ program.identifier | pascalCase }}Error) Code() uint32 {
 	return uint32(e)
 }
 

@@ -1,33 +1,28 @@
 {
     "kind": "rootNode",
+    "standard": "codama",
+    "version": "2.0.0",
     "program": {
         "kind": "programNode",
-        "pdas": [],
-        "accounts": [],
+        "identifier": "dummy",
+        "publicKey": "Dummy11111111111111111111111111111111111111",
+        "version": "3.0.1",
         "instructions": [
             {
                 "kind": "instructionNode",
-                "name": "instruction1",
+                "identifier": "instruction1",
                 "optionalAccountStrategy": "programId",
-                "docs": ["Testing instructions with no accounts or arguments"],
-                "accounts": [],
-                "arguments": [],
-                "remainingAccounts": []
+                "docs": "Testing instructions with no accounts or arguments"
             },
             {
                 "kind": "instructionNode",
-                "name": "instruction2",
+                "identifier": "instruction2",
                 "optionalAccountStrategy": "programId",
-                "docs": ["Testing instructions with remaining accounts only"],
-                "accounts": [],
-                "arguments": [],
+                "docs": "Testing instructions with remaining accounts only",
                 "remainingAccounts": [
                     {
                         "kind": "instructionRemainingAccountsNode",
-                        "value": {
-                            "kind": "argumentValueNode",
-                            "name": "remainingAccounts"
-                        },
+                        "identifier": "remainingAccounts",
                         "isOptional": true,
                         "isSigner": false
                     }
@@ -35,199 +30,189 @@
             },
             {
                 "kind": "instructionNode",
-                "name": "instruction3",
+                "identifier": "instruction3",
                 "optionalAccountStrategy": "programId",
-                "docs": ["Testing instructions with discriminator only"],
-                "accounts": [],
-                "arguments": [
-                    {
-                        "kind": "instructionArgumentNode",
-                        "name": "discriminator",
-                        "type": {
-                            "kind": "numberTypeNode",
-                            "format": "u32",
-                            "endian": "le"
-                        },
-                        "docs": [],
-                        "defaultValue": {
-                            "kind": "numberValueNode",
-                            "number": 42
-                        },
-                        "defaultValueStrategy": "omitted"
-                    }
-                ],
+                "docs": "Testing instructions with discriminator only",
+                "data": {
+                    "kind": "structTypeNode",
+                    "fields": [
+                        {
+                            "kind": "structFieldTypeNode",
+                            "identifier": "discriminator",
+                            "defaultValueStrategy": "omitted",
+                            "type": {
+                                "kind": "integerTypeNode",
+                                "format": "u32",
+                                "endian": "le"
+                            },
+                            "defaultValue": {
+                                "kind": "integerValueNode",
+                                "value": "42"
+                            }
+                        }
+                    ]
+                },
                 "discriminators": [
                     {
                         "kind": "fieldDiscriminatorNode",
-                        "name": "discriminator",
+                        "path": "discriminator",
                         "offset": 0
                     }
                 ]
             },
             {
                 "kind": "instructionNode",
-                "name": "instruction4",
+                "identifier": "instruction4",
                 "optionalAccountStrategy": "programId",
-                "docs": ["Testing instructions with arguments only"],
-                "accounts": [],
-                "arguments": [
+                "docs": "Testing instructions with arguments only",
+                "data": {
+                    "kind": "structTypeNode",
+                    "fields": [
+                        {
+                            "kind": "structFieldTypeNode",
+                            "identifier": "myArgument",
+                            "type": {
+                                "kind": "integerTypeNode",
+                                "format": "u64",
+                                "endian": "le"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "kind": "instructionNode",
+                "identifier": "instruction5",
+                "optionalAccountStrategy": "programId",
+                "docs": "Testing instructions with optional arguments only",
+                "data": {
+                    "kind": "structTypeNode",
+                    "fields": [
+                        {
+                            "kind": "structFieldTypeNode",
+                            "identifier": "myArgument",
+                            "type": {
+                                "kind": "integerTypeNode",
+                                "format": "u64",
+                                "endian": "le"
+                            },
+                            "defaultValue": {
+                                "kind": "integerValueNode",
+                                "value": "42"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "kind": "instructionNode",
+                "identifier": "instruction6",
+                "optionalAccountStrategy": "programId",
+                "docs": "Testing instructions with accounts only",
+                "accounts": [
                     {
-                        "kind": "instructionArgumentNode",
-                        "name": "myArgument",
-                        "type": {
-                            "kind": "numberTypeNode",
-                            "format": "u64",
-                            "endian": "le"
-                        },
-                        "docs": []
+                        "kind": "instructionAccountNode",
+                        "identifier": "myAccount",
+                        "isWritable": true,
+                        "isSigner": false,
+                        "isOptional": false
                     }
                 ]
             },
             {
                 "kind": "instructionNode",
-                "name": "instruction5",
+                "identifier": "instruction7",
                 "optionalAccountStrategy": "programId",
-                "docs": ["Testing instructions with optional arguments only"],
-                "accounts": [],
-                "arguments": [
+                "docs": "Testing instructions with optional accounts only",
+                "accounts": [
                     {
-                        "kind": "instructionArgumentNode",
-                        "name": "myArgument",
-                        "type": {
-                            "kind": "numberTypeNode",
-                            "format": "u64",
-                            "endian": "le"
-                        },
-                        "defaultValue": {
-                            "kind": "numberValueNode",
-                            "number": 42
-                        },
-                        "docs": []
+                        "kind": "instructionAccountNode",
+                        "identifier": "myAccount",
+                        "isWritable": true,
+                        "isSigner": false,
+                        "isOptional": true
                     }
                 ]
             },
             {
                 "kind": "instructionNode",
-                "name": "instruction6",
+                "identifier": "instruction8",
                 "optionalAccountStrategy": "programId",
-                "docs": ["Testing instructions with accounts only"],
-                "accounts": [
-                    {
-                        "kind": "instructionAccountNode",
-                        "name": "myAccount",
-                        "isWritable": true,
-                        "isSigner": false,
-                        "isOptional": false,
-                        "docs": []
-                    }
-                ],
-                "arguments": []
-            },
-            {
-                "kind": "instructionNode",
-                "name": "instruction7",
-                "optionalAccountStrategy": "programId",
-                "docs": ["Testing instructions with optional accounts only"],
-                "accounts": [
-                    {
-                        "kind": "instructionAccountNode",
-                        "name": "myAccount",
-                        "isWritable": true,
-                        "isSigner": false,
-                        "isOptional": true,
-                        "docs": []
-                    }
-                ],
-                "arguments": []
-            },
-            {
-                "kind": "instructionNode",
-                "name": "instruction8",
-                "optionalAccountStrategy": "programId",
-                "docs": ["Testing instructions with a constant discriminator"],
-                "accounts": [],
-                "arguments": [
-                    {
-                        "kind": "instructionArgumentNode",
-                        "name": "value",
-                        "type": {
-                            "kind": "numberTypeNode",
-                            "format": "u16",
-                            "endian": "le"
-                        },
-                        "docs": []
-                    }
-                ],
+                "docs": "Testing instructions with a constant discriminator",
+                "data": {
+                    "kind": "structTypeNode",
+                    "fields": [
+                        {
+                            "kind": "structFieldTypeNode",
+                            "identifier": "value",
+                            "type": {
+                                "kind": "integerTypeNode",
+                                "format": "u16",
+                                "endian": "le"
+                            }
+                        }
+                    ]
+                },
                 "discriminators": [
                     {
                         "kind": "constantDiscriminatorNode",
+                        "offset": 0,
                         "constant": {
                             "kind": "constantValueNode",
                             "type": {
-                                "kind": "numberTypeNode",
+                                "kind": "integerTypeNode",
                                 "format": "u8",
                                 "endian": "le"
                             },
                             "value": {
-                                "kind": "numberValueNode",
-                                "number": 8
+                                "kind": "integerValueNode",
+                                "value": "8"
                             }
-                        },
-                        "offset": 0
+                        }
                     }
                 ]
             },
             {
                 "kind": "instructionNode",
-                "name": "instruction9",
+                "identifier": "instruction9",
                 "optionalAccountStrategy": "programId",
-                "docs": ["Testing instructions with a field discriminator at a non-zero offset"],
-                "accounts": [],
-                "arguments": [
-                    {
-                        "kind": "instructionArgumentNode",
-                        "name": "version",
-                        "type": {
-                            "kind": "numberTypeNode",
-                            "format": "u8",
-                            "endian": "le"
+                "docs": "Testing instructions with a field discriminator at a non-zero offset",
+                "data": {
+                    "kind": "structTypeNode",
+                    "fields": [
+                        {
+                            "kind": "structFieldTypeNode",
+                            "identifier": "version",
+                            "type": {
+                                "kind": "integerTypeNode",
+                                "format": "u8",
+                                "endian": "le"
+                            }
                         },
-                        "docs": []
-                    },
-                    {
-                        "kind": "instructionArgumentNode",
-                        "name": "discriminator",
-                        "type": {
-                            "kind": "numberTypeNode",
-                            "format": "u8",
-                            "endian": "le"
-                        },
-                        "docs": [],
-                        "defaultValue": {
-                            "kind": "numberValueNode",
-                            "number": 9
-                        },
-                        "defaultValueStrategy": "omitted"
-                    }
-                ],
+                        {
+                            "kind": "structFieldTypeNode",
+                            "identifier": "discriminator",
+                            "defaultValueStrategy": "omitted",
+                            "type": {
+                                "kind": "integerTypeNode",
+                                "format": "u8",
+                                "endian": "le"
+                            },
+                            "defaultValue": {
+                                "kind": "integerValueNode",
+                                "value": "9"
+                            }
+                        }
+                    ]
+                },
                 "discriminators": [
                     {
                         "kind": "fieldDiscriminatorNode",
-                        "name": "discriminator",
+                        "path": "discriminator",
                         "offset": 1
                     }
                 ]
             }
-        ],
-        "definedTypes": [],
-        "errors": [],
-        "name": "dummy",
-        "prefix": "",
-        "publicKey": "Dummy11111111111111111111111111111111111111",
-        "version": "3.0.1",
-        "origin": "shank"
-    },
-    "additionalPrograms": [],
-    "standard": "codama",
-    "version": "1.0.0"
+        ]
+    }
 }

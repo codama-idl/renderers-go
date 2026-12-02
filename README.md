@@ -30,6 +30,8 @@ Add the following script to your Codama configuration file.
 }
 ```
 
+This renderer requires IDLs of the Codama v2 standard. To render a v1 IDL, upgrade it once with `codama upgrade path/to/idl.json`, or install `@codama/upgrade` and add it as a `before` visitor of your configuration.
+
 ## go.mod generation
 
 Pass `goModule` to the render visitor to emit a `go.mod` next to the generated files, with the module path you provide and the Go dependency versions the generated code is built against (pinned in the renderer's `goMod.njk` template):
@@ -55,7 +57,7 @@ PDAs defined under another program (for example associated token accounts) deriv
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) >= 20.18.0
+- [Node.js](https://nodejs.org/) >= 22.12.0
 - [pnpm](https://pnpm.io/) 10.x
 - [Go](https://go.dev/) (for running e2e tests)
 

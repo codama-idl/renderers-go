@@ -5,12 +5,13 @@ import {
     constantPdaSeedNode,
     instructionAccountNode,
     instructionNode,
-    numberTypeNode,
-    numberValueNode,
+    integerTypeNode,
+    integerValueNode,
     pdaLinkNode,
     pdaNode,
     pdaSeedValueNode,
     pdaValueNode,
+    programLinkNode,
     programNode,
     publicKeyTypeNode,
     variablePdaSeedNode,
@@ -25,8 +26,8 @@ const OTHER_PROGRAM_ID = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
 
 function collect(instructions: ReturnType<typeof instructionNode>[], pdas: ReturnType<typeof pdaNode>[] = []) {
     const program = programNode({
+        identifier: 'test',
         instructions,
-        name: 'test',
         pdas,
         publicKey: PROGRAM_ID,
     });
@@ -38,17 +39,17 @@ function collect(instructions: ReturnType<typeof instructionNode>[], pdas: Retur
 }
 
 function account(name: string, defaultValue?: ReturnType<typeof pdaValueNode>) {
-    return instructionAccountNode({ defaultValue, isSigner: false, isWritable: false, name });
+    return instructionAccountNode({ defaultValue, identifier: name, isSigner: false, isWritable: false });
 }
 
 const constSeed = (text: string) => constantPdaSeedNode(bytesTypeNode(), bytesValueNode('utf8', text));
 
 describe('collectProgramPdas', () => {
     it('dedupes identical pdaNodes across instructions and merges usedBy', () => {
-        const globalPda = pdaNode({ name: 'global', seeds: [constSeed('global')] });
+        const globalPda = pdaNode({ identifier: 'global', seeds: [constSeed('global')] });
         const registry = collect([
-            instructionNode({ accounts: [account('global', pdaValueNode(globalPda))], name: 'one' }),
-            instructionNode({ accounts: [account('global', pdaValueNode(globalPda))], name: 'two' }),
+            instructionNode({ accounts: [account('global', pdaValueNode(globalPda))], identifier: 'one' }),
+            instructionNode({ accounts: [account('global', pdaValueNode(globalPda))], identifier: 'two' }),
         ]);
         expect(registry.entries).toHaveLength(1);
         expect(registry.entries[0].goName).toBe('Global');
@@ -60,18 +61,18 @@ describe('collectProgramPdas', () => {
     });
 
     it('suffixes same-name pdaNodes with different seed structures', () => {
-        const v1 = pdaNode({ name: 'vault', seeds: [constSeed('vault')] });
+        const v1 = pdaNode({ identifier: 'vault', seeds: [constSeed('vault')] });
         const v2 = pdaNode({
-            name: 'vault',
+            identifier: 'vault',
             seeds: [constSeed('vault'), variablePdaSeedNode('owner', publicKeyTypeNode())],
         });
         const registry = collect([
             instructionNode({
                 accounts: [
                     account('a', pdaValueNode(v1)),
-                    account('b', pdaValueNode(v2, [pdaSeedValueNode('owner', accountValueNode('a'))])),
+                    account('b', pdaValueNode(v2, { seeds: [pdaSeedValueNode('owner', accountValueNode('a'))] })),
                 ],
-                name: 'one',
+                identifier: 'one',
             }),
         ]);
         expect(registry.entries.map(e => e.goName)).toEqual(['Vault', 'Vault2']);
@@ -79,14 +80,14 @@ describe('collectProgramPdas', () => {
 
     it('numbers duplicate seed params and sanitizes Go keywords', () => {
         const pda = pdaNode({
-            name: 'thing',
+            identifier: 'thing',
             seeds: [
                 variablePdaSeedNode('mint', publicKeyTypeNode()),
                 variablePdaSeedNode('mint', publicKeyTypeNode()),
-                variablePdaSeedNode('type', numberTypeNode('u8')),
+                variablePdaSeedNode('type', integerTypeNode('u8')),
             ],
         });
-        const registry = collect([instructionNode({ accounts: [account('a', pdaValueNode(pda))], name: 'one' })]);
+        const registry = collect([instructionNode({ accounts: [account('a', pdaValueNode(pda))], identifier: 'one' })]);
         expect(registry.entries[0].params.map(p => p.name)).toEqual(['mint', 'mint2', 'type_']);
         expect(registry.entries[0].params.map(p => p.goType)).toEqual([
             'ag_solanago.PublicKey',
@@ -96,20 +97,22 @@ describe('collectProgramPdas', () => {
     });
 
     it('skips uses with a per-use derivation program override', () => {
-        const pda = pdaNode({ name: 'ata', seeds: [variablePdaSeedNode('wallet', publicKeyTypeNode())] });
+        const pda = pdaNode({ identifier: 'ata', seeds: [variablePdaSeedNode('wallet', publicKeyTypeNode())] });
         const overridden = {
-            ...pdaValueNode(pda, [pdaSeedValueNode('wallet', accountValueNode('payer'))]),
+            ...pdaValueNode(pda, { seeds: [pdaSeedValueNode('wallet', accountValueNode('payer'))] }),
             programId: accountValueNode('tokenProgram'),
         };
-        const registry = collect([instructionNode({ accounts: [account('a', overridden)], name: 'one' })]);
+        const registry = collect([instructionNode({ accounts: [account('a', overridden)], identifier: 'one' })]);
         expect(registry.entries).toHaveLength(0);
     });
 
     it('skips links into other programs instead of deriving under the wrong id', () => {
         const registry = collect([
             instructionNode({
-                accounts: [account('a', pdaValueNode(pdaLinkNode('counter', 'otherProgram')))],
-                name: 'one',
+                accounts: [
+                    account('a', pdaValueNode(pdaLinkNode('counter', { program: programLinkNode('otherProgram') }))),
+                ],
+                identifier: 'one',
             }),
         ]);
         expect(registry.entries).toHaveLength(0);
@@ -117,11 +120,11 @@ describe('collectProgramPdas', () => {
 
     it('records foreign program ids and renders numeric constant seeds little-endian', () => {
         const pda = pdaNode({
-            name: 'pool',
+            identifier: 'pool',
             programId: OTHER_PROGRAM_ID,
-            seeds: [constantPdaSeedNode(numberTypeNode('u16'), numberValueNode(1))],
+            seeds: [constantPdaSeedNode(integerTypeNode('u16'), integerValueNode('1'))],
         });
-        const registry = collect([instructionNode({ accounts: [account('a', pdaValueNode(pda))], name: 'one' })]);
+        const registry = collect([instructionNode({ accounts: [account('a', pdaValueNode(pda))], identifier: 'one' })]);
         expect(registry.entries[0].programId).toBe(OTHER_PROGRAM_ID);
         expect(registry.entries[0].seeds[0].render).toBe('{0x01, 0x00}');
         expect(registry.entries[0].seeds[0].comment).toBe('(hex) 0100');
@@ -132,10 +135,10 @@ describe('collectProgramPdas', () => {
     });
 
     it('collects program-level pdas and skips unsupported seed types with no entry', () => {
-        const supported = pdaNode({ name: 'config', seeds: [constSeed('config')] });
+        const supported = pdaNode({ identifier: 'config', seeds: [constSeed('config')] });
         const unsupported = pdaNode({
-            name: 'weird',
-            seeds: [variablePdaSeedNode('flag', numberTypeNode('u64', 'be'))],
+            identifier: 'weird',
+            seeds: [variablePdaSeedNode('flag', integerTypeNode('u64', { endian: 'be' }))],
         });
         const registry = collect([], [supported, unsupported]);
         expect(registry.entries.map(e => e.goName)).toEqual(['Config']);

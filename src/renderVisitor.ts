@@ -1,5 +1,5 @@
 import { logError, logWarn } from '@codama/errors';
-import { deleteDirectory, writeRenderMapVisitor } from '@codama/renderers-core';
+import { deleteDirectory, writeRenderMap } from '@codama/fragments';
 import { rootNodeVisitor, visit } from '@codama/visitors-core';
 import { spawnSync } from 'child_process';
 
@@ -18,7 +18,7 @@ export function renderVisitor(path: string, options: RenderOptions = {}) {
         }
 
         // Render the new files.
-        visit(root, writeRenderMapVisitor(getRenderMapVisitor(options), path));
+        writeRenderMap(visit(root, getRenderMapVisitor(options)), path);
 
         // Format the generated Go code.
         if (options.formatCode ?? true) {

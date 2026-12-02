@@ -5,9 +5,9 @@
 
 {{ discriminatorConstants }}
 
-{% if account.docs.length > 0 %}
+{% if account.docs | docLines | length > 0 %}
 {{ account.docs | goDocComment }}{% else %}
-// {{ account.name | pascalCase }} is the `{{ account.name | pascalCase }}` account.
+// {{ account.identifier | pascalCase }} is the `{{ account.identifier | pascalCase }}` account.
 {% endif %}
 {{ typeManifest.type }}
 
@@ -16,13 +16,13 @@
 {% endfor %}
 
 {% if account.size != null %}
-// {{ account.name | pascalCase }}_SIZE is the serialized size of the account in bytes.
-const {{ account.name | pascalCase }}_SIZE = {{ account.size }}
+// {{ account.identifier | pascalCase }}_SIZE is the serialized size of the account in bytes.
+const {{ account.identifier | pascalCase }}_SIZE = {{ account.size }}
 {% endif %}
 
 // MarshalWithEncoder writes the account data: its discriminator, if any,
 // followed by the fields in IDL order.
-func (obj *{{ account.name | pascalCase }}) MarshalWithEncoder(encoder *ag_binary.Encoder) error {
+func (obj *{{ account.identifier | pascalCase }}) MarshalWithEncoder(encoder *ag_binary.Encoder) error {
 {% if discriminatorKind == 'constant' %}
 	if err := encoder.WriteBytes({{ discriminatorVar }}, false); err != nil {
 		return err
@@ -35,7 +35,7 @@ func (obj *{{ account.name | pascalCase }}) MarshalWithEncoder(encoder *ag_binar
 		return err
 	}
 {% elif field.innerOptionType %}
-	if obj.{{ field.name | pascalCase }} == nil {
+	if obj.{{ field.identifier | pascalCase }} == nil {
 		if err := encoder.WriteBool(false); err != nil {
 			return err
 		}
@@ -43,26 +43,26 @@ func (obj *{{ account.name | pascalCase }}) MarshalWithEncoder(encoder *ag_binar
 		if err := encoder.WriteBool(true); err != nil {
 			return err
 		}
-		if err := encoder.Encode(*obj.{{ field.name | pascalCase }}); err != nil {
+		if err := encoder.Encode(*obj.{{ field.identifier | pascalCase }}); err != nil {
 			return err
 		}
 	}
 {% elif field.remainder == 'string' %}
-	if err := encoder.WriteBytes([]byte(obj.{{ field.name | pascalCase }}), false); err != nil {
+	if err := encoder.WriteBytes([]byte(obj.{{ field.identifier | pascalCase }}), false); err != nil {
 		return err
 	}
 {% elif field.remainder == 'bytes' %}
-	if err := encoder.WriteBytes(obj.{{ field.name | pascalCase }}, false); err != nil {
+	if err := encoder.WriteBytes(obj.{{ field.identifier | pascalCase }}, false); err != nil {
 		return err
 	}
 {% elif field.remainder == 'array' %}
-	for _, item := range obj.{{ field.name | pascalCase }} {
+	for _, item := range obj.{{ field.identifier | pascalCase }} {
 		if err := encoder.Encode(item); err != nil {
 			return err
 		}
 	}
 {% else %}
-	if err := encoder.Encode(obj.{{ field.name | pascalCase }}); err != nil {
+	if err := encoder.Encode(obj.{{ field.identifier | pascalCase }}); err != nil {
 		return err
 	}
 {% endif %}
@@ -72,12 +72,12 @@ func (obj *{{ account.name | pascalCase }}) MarshalWithEncoder(encoder *ag_binar
 
 // UnmarshalWithDecoder reads the account data, rejecting it when the
 // discriminator does not match.
-func (obj *{{ account.name | pascalCase }}) UnmarshalWithDecoder(decoder *ag_binary.Decoder) error {
+func (obj *{{ account.identifier | pascalCase }}) UnmarshalWithDecoder(decoder *ag_binary.Decoder) error {
 {% if discriminatorKind == 'constant' %}
 	if got, err := decoder.ReadNBytes(len({{ discriminatorVar }})); err != nil {
 		return err
 	} else if !bytes.Equal(got, {{ discriminatorVar }}) {
-		return fmt.Errorf("invalid discriminator for {{ account.name | pascalCase }}: got %x, want %x", got, {{ discriminatorVar }})
+		return fmt.Errorf("invalid discriminator for {{ account.identifier | pascalCase }}: got %x, want %x", got, {{ discriminatorVar }})
 	}
 {% endif %}
 {% for field in accountFields %}
@@ -85,9 +85,9 @@ func (obj *{{ account.name | pascalCase }}) UnmarshalWithDecoder(decoder *ag_bin
 	if got, err := decoder.Peek(len({{ discriminatorVar }})); err != nil {
 		return err
 	} else if !bytes.Equal(got, {{ discriminatorVar }}) {
-		return fmt.Errorf("invalid discriminator for {{ account.name | pascalCase }}: got %x, want %x", got, {{ discriminatorVar }})
+		return fmt.Errorf("invalid discriminator for {{ account.identifier | pascalCase }}: got %x, want %x", got, {{ discriminatorVar }})
 	}
-	if err := decoder.Decode(&obj.{{ field.name | pascalCase }}); err != nil {
+	if err := decoder.Decode(&obj.{{ field.identifier | pascalCase }}); err != nil {
 		return err
 	}
 {% elif field.innerOptionType %}
@@ -98,31 +98,31 @@ func (obj *{{ account.name | pascalCase }}) UnmarshalWithDecoder(decoder *ag_bin
 		if err := decoder.Decode(&val); err != nil {
 			return err
 		}
-		obj.{{ field.name | pascalCase }} = &val
+		obj.{{ field.identifier | pascalCase }} = &val
 	}
 {% elif field.remainder == 'string' %}
 	data, err := decoder.ReadNBytes(decoder.Remaining())
 	if err != nil {
 		return err
 	}
-	obj.{{ field.name | pascalCase }} = string(data)
+	obj.{{ field.identifier | pascalCase }} = string(data)
 {% elif field.remainder == 'bytes' %}
 	data, err := decoder.ReadNBytes(decoder.Remaining())
 	if err != nil {
 		return err
 	}
-	obj.{{ field.name | pascalCase }} = data
+	obj.{{ field.identifier | pascalCase }} = data
 {% elif field.remainder == 'array' %}
-	obj.{{ field.name | pascalCase }} = nil
+	obj.{{ field.identifier | pascalCase }} = nil
 	for decoder.Remaining() > 0 {
 		var item {{ field.itemType }}
 		if err := decoder.Decode(&item); err != nil {
 			return err
 		}
-		obj.{{ field.name | pascalCase }} = append(obj.{{ field.name | pascalCase }}, item)
+		obj.{{ field.identifier | pascalCase }} = append(obj.{{ field.identifier | pascalCase }}, item)
 	}
 {% else %}
-	if err := decoder.Decode(&obj.{{ field.name | pascalCase }}); err != nil {
+	if err := decoder.Decode(&obj.{{ field.identifier | pascalCase }}); err != nil {
 		return err
 	}
 {% endif %}
@@ -131,12 +131,12 @@ func (obj *{{ account.name | pascalCase }}) UnmarshalWithDecoder(decoder *ag_bin
 }
 
 {% if pda %}
-// Find{{ account.name | pascalCase }}Address finds the PDA for the {{ account.name | pascalCase }} account.
-func Find{{ account.name | pascalCase }}Address(
+// Find{{ account.identifier | pascalCase }}Address finds the PDA for the {{ account.identifier | pascalCase }} account.
+func Find{{ account.identifier | pascalCase }}Address(
 {% if hasVariableSeeds %}
 {% for seed in seeds %}
 {% if seed.kind === 'variablePdaSeedNode' %}
-	{{ seed.name | camelCase }} {{ seed.typeManifest.type }},
+	{{ seed.identifier | camelCase }} {{ seed.typeManifest.type }},
 {% endif %}
 {% endfor %}
 {% endif %}
@@ -149,11 +149,11 @@ func Find{{ account.name | pascalCase }}Address(
 {% elif seed.kind === 'constantPdaSeedNode' %}
 			[]byte({{ seed.valueManifest.render }}),
 {% elif seed.kind == 'variablePdaSeedNode' and seed.resolvedType.kind == 'publicKeyTypeNode' %}
-			{{ seed.name | camelCase }}[:],
+			{{ seed.identifier | camelCase }}[:],
 {% elif seed.kind == 'variablePdaSeedNode' and seed.resolvedType.kind == 'bytesTypeNode' %}
-			{{ seed.name | camelCase }},
+			{{ seed.identifier | camelCase }},
 {% else %}
-			[]byte(fmt.Sprintf("%v", {{ seed.name | camelCase }})),
+			[]byte(fmt.Sprintf("%v", {{ seed.identifier | camelCase }})),
 {% endif %}
 {% endfor %}
 		},

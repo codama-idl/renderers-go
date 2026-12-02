@@ -47,7 +47,7 @@ type Swap struct {
 		XToY bool
 	}
 	Meteora ag_binary.EmptyVariant
-	GooseFX ag_binary.EmptyVariant
+	GooseFx ag_binary.EmptyVariant
 	DeltaFi struct {
 		Stable bool
 	}
@@ -76,7 +76,7 @@ type Swap struct {
 	StakeDexSwapViaStake             struct {
 		BridgeStakeSeed uint32
 	}
-	GooseFXV2            ag_binary.EmptyVariant
+	GooseFxv2            ag_binary.EmptyVariant
 	Perps                ag_binary.EmptyVariant
 	PerpsAddLiquidity    ag_binary.EmptyVariant
 	PerpsRemoveLiquidity ag_binary.EmptyVariant
@@ -107,7 +107,7 @@ type Swap struct {
 		LstValueCalcAccs uint8
 		LstIndex         uint32
 	}
-	RaydiumCP       ag_binary.EmptyVariant
+	RaydiumCp       ag_binary.EmptyVariant
 	WhirlpoolSwapV2 struct {
 		AToB                  bool
 		RemainingAccountsInfo *RemainingAccountsInfo
@@ -275,7 +275,7 @@ type Swap struct {
 	}
 	VoltrDeposit  ag_binary.EmptyVariant
 	VoltrWithdraw ag_binary.EmptyVariant
-	SanctumSV2    struct {
+	SanctumSv2    struct {
 		SrcLstValueCalcAccs uint8
 		DstLstValueCalcAccs uint8
 		SrcLstIndex         uint32
@@ -366,7 +366,7 @@ const (
 	Swap_Whirlpool
 	Swap_Invariant
 	Swap_Meteora
-	Swap_GooseFX
+	Swap_GooseFx
 	Swap_DeltaFi
 	Swap_Balansol
 	Swap_MarcoPolo
@@ -380,7 +380,7 @@ const (
 	Swap_HeliumTreasuryManagementRedeemV0
 	Swap_StakeDexStakeWrappedSol
 	Swap_StakeDexSwapViaStake
-	Swap_GooseFXV2
+	Swap_GooseFxv2
 	Swap_Perps
 	Swap_PerpsAddLiquidity
 	Swap_PerpsRemoveLiquidity
@@ -392,7 +392,7 @@ const (
 	Swap_SanctumS
 	Swap_SanctumSAddLiquidity
 	Swap_SanctumSRemoveLiquidity
-	Swap_RaydiumCP
+	Swap_RaydiumCp
 	Swap_WhirlpoolSwapV2
 	Swap_OneIntro
 	Swap_PumpWrappedBuy
@@ -481,7 +481,7 @@ const (
 	Swap_Hylo
 	Swap_VoltrDeposit
 	Swap_VoltrWithdraw
-	Swap_SanctumSV2
+	Swap_SanctumSv2
 	Swap_LemmingsFi
 	Swap_ScaleVmmBuy
 	Swap_ScaleVmmSell

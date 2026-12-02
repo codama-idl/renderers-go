@@ -1,17 +1,14 @@
 import { logWarn } from '@codama/errors';
+import { camelCase, pascalCase, snakeCase } from '@codama/fragments/casing';
 import {
     bytesValueNode,
-    camelCase,
     ConstantPdaSeedNode,
     getAllInstructionsWithSubs,
     InstructionAccountNode,
+    IntegerTypeNode,
     isNode,
-    NumberTypeNode,
-    pascalCase,
     PdaNode,
     ProgramNode,
-    resolveNestedTypeNode,
-    snakeCase,
     VariablePdaSeedNode,
 } from '@codama/nodes';
 import { LinkableDictionary, NodeStack } from '@codama/visitors-core';
@@ -111,7 +108,7 @@ export function collectProgramPdas(
     getAllInstructionsWithSubs(program, { leavesOnly: options.leavesOnly }).forEach(instruction =>
         (instruction.accounts ?? []).forEach(account => {
             const pda = resolvePdaFromAccountDefault(account, options);
-            if (pda) register(pda, instruction.name);
+            if (pda) register(pda, instruction.identifier);
         }),
     );
 
@@ -180,7 +177,7 @@ function wrapDocLine(line: string): string[] {
 }
 
 function getPdaStructuralKey(program: ProgramNode, pda: PdaNode): string {
-    return JSON.stringify({ name: pda.name, programId: getForeignProgramId(program, pda), seeds: pda.seeds });
+    return JSON.stringify({ name: pda.identifier, programId: getForeignProgramId(program, pda), seeds: pda.seeds });
 }
 
 function getForeignProgramId(program: ProgramNode, pda: PdaNode): string | null {
@@ -225,7 +222,7 @@ function buildPdaHelper(
             const bytes = getConstantSeedBytes(seed);
             if (bytes === null) {
                 logWarn(
-                    `[Go] PDA [${pda.name}] has an unsupported constant seed value [${seed.value.kind}]. ` +
+                    `[Go] PDA [${pda.identifier}] has an unsupported constant seed value [${seed.value.kind}]. ` +
                         'No Find helper will be generated for it.',
                 );
                 return null;
@@ -238,7 +235,7 @@ function buildPdaHelper(
         const param = getVariableSeedParam(seed);
         if (param === null) {
             logWarn(
-                `[Go] PDA [${pda.name}] has an unsupported variable seed type [${seed.type.kind}]. ` +
+                `[Go] PDA [${pda.identifier}] has an unsupported variable seed type [${seed.type.kind}]. ` +
                     'No Find helper will be generated for it.',
             );
             return null;
@@ -246,7 +243,7 @@ function buildPdaHelper(
         // Seed names that normalize to the same Go identifier (including
         // duplicates within one PDA) become numbered parameters (mint,
         // mint2); Go keywords get an underscore suffix.
-        const base = camelCase(seed.name);
+        const base = camelCase(seed.identifier);
         const occurrence = (paramCounts.get(base) ?? 0) + 1;
         paramCounts.set(base, occurrence);
         if (occurrence > 1) hasDuplicateParams = true;
@@ -258,7 +255,7 @@ function buildPdaHelper(
         seeds.push({ comment: null, render: param.toBytes(paramName) });
     }
 
-    const baseName = pascalCase(pda.name);
+    const baseName = pascalCase(pda.identifier);
     const nameCount = (nameCounts.get(baseName) ?? 0) + 1;
     nameCounts.set(baseName, nameCount);
 
@@ -268,7 +265,7 @@ function buildPdaHelper(
         hasDuplicateParams,
         imports,
         params,
-        pdaName: pda.name,
+        pdaName: pda.identifier,
         programExpr: 'ProgramID',
         programId: getForeignProgramId(program, pda),
         seedDocs,
@@ -280,7 +277,7 @@ function buildPdaHelper(
 type SeedParam = { goType: string; imports: ImportMap; toBytes: (name: string) => string };
 
 function getVariableSeedParam(seed: VariablePdaSeedNode): SeedParam | null {
-    const resolved = resolveNestedTypeNode(seed.type);
+    const resolved = seed.type;
     switch (resolved.kind) {
         case 'publicKeyTypeNode':
             return {
@@ -292,16 +289,16 @@ function getVariableSeedParam(seed: VariablePdaSeedNode): SeedParam | null {
             return { goType: '[]byte', imports: new ImportMap(), toBytes: name => name };
         case 'stringTypeNode':
             return { goType: 'string', imports: new ImportMap(), toBytes: name => `[]byte(${name})` };
-        case 'numberTypeNode':
+        case 'integerTypeNode':
             return getNumberSeedParam(resolved);
         default:
             return null;
     }
 }
 
-function getNumberSeedParam(node: NumberTypeNode): SeedParam | null {
+function getNumberSeedParam(node: IntegerTypeNode): SeedParam | null {
     // PDA seeds use the borsh byte representation: fixed-width little-endian.
-    if (node.endian !== 'le') return null;
+    if (node.endian === 'be') return null;
     const match = /^([iu])(8|16|32|64)$/.exec(node.format);
     if (!match) return null;
     const [, signedness, bits] = match;
@@ -323,13 +320,13 @@ function getConstantSeedBytes(seed: ConstantPdaSeedNode): Uint8Array | null {
     if (isNode(type, 'stringTypeNode') && isNode(value, 'stringValueNode')) {
         return getBytesFromBytesValueNode(bytesValueNode('utf8', value.string));
     }
-    if (isNode(type, 'numberTypeNode') && isNode(value, 'numberValueNode')) {
-        return getNumberBytes(type, value.number);
+    if (isNode(type, 'integerTypeNode') && isNode(value, 'integerValueNode')) {
+        return getNumberBytes(type, value.value);
     }
     return null;
 }
 
-function getNumberBytes(type: NumberTypeNode, value: number): Uint8Array | null {
+function getNumberBytes(type: IntegerTypeNode, value: string): Uint8Array | null {
     const match = /^[iu](8|16|32|64)$/.exec(type.format);
     if (!match) return null;
     const byteLength = Number(match[1]) / 8;
@@ -337,7 +334,7 @@ function getNumberBytes(type: NumberTypeNode, value: number): Uint8Array | null 
     if (bits < 0n) bits += 1n << BigInt(byteLength * 8);
     const out = new Uint8Array(byteLength);
     for (let i = 0; i < byteLength; i++) {
-        const shift = type.endian === 'le' ? i : byteLength - 1 - i;
+        const shift = type.endian === 'be' ? byteLength - 1 - i : i;
         out[i] = Number((bits >> BigInt(shift * 8)) & 0xffn);
     }
     return out;

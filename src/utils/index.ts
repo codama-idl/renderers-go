@@ -6,3 +6,5 @@ export * from './pdas';
 export * from './remainderEncoding';
 export * from './render';
 export * from './traitOptions';
+export * from './valueNodes';
+export * from './dataFields';

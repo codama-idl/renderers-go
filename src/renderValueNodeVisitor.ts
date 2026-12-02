@@ -1,10 +1,10 @@
+import { pascalCase } from '@codama/fragments/casing';
 import {
     arrayValueNode,
     bytesValueNode,
+    integerValueNode,
     isNode,
     isScalarEnum,
-    numberValueNode,
-    pascalCase,
     RegisteredValueNode,
     ValueNode,
 } from '@codama/nodes';
@@ -48,7 +48,7 @@ export function renderValueNodeVisitor(
         },
         visitBytesValue(node) {
             const bytes = getBytesFromBytesValueNode(node);
-            const numbers = Array.from(bytes).map(numberValueNode);
+            const numbers = Array.from(bytes).map(byte => integerValueNode(String(byte)));
             return visit(arrayValueNode(numbers), this);
         },
         visitConstantValue(node) {
@@ -58,11 +58,11 @@ export function renderValueNodeVisitor(
             if (isNode(node.type, 'stringTypeNode') && isNode(node.value, 'stringValueNode')) {
                 return visit(bytesValueNode(node.type.encoding, node.value.string), this);
             }
-            if (isNode(node.type, 'numberTypeNode') && isNode(node.value, 'numberValueNode')) {
+            if (isNode(node.type, 'integerTypeNode') && isNode(node.value, 'integerValueNode')) {
                 const numberManifest = visit(node.value, this);
                 // In Go, convert number to bytes using encoding/binary
                 const { format, endian } = node.type;
-                const goEndian = endian === 'le' ? 'LittleEndian' : 'BigEndian';
+                const goEndian = endian === 'be' ? 'BigEndian' : 'LittleEndian';
                 // For simple byte values, just use the number directly
                 if (format === 'u8') {
                     numberManifest.render = `byte(${numberManifest.render})`;
@@ -76,7 +76,7 @@ export function renderValueNodeVisitor(
         },
         visitEnumValue(node) {
             const imports = new ImportMap();
-            const enumName = pascalCase(node.enum.name);
+            const enumName = pascalCase(node.enum.identifier);
             const variantName = pascalCase(node.variant);
             const constName = `${enumName}_${variantName}`;
 
@@ -114,11 +114,23 @@ export function renderValueNodeVisitor(
                     `${assignments.map(a => a.render).join('; ')}; return v }()`,
             };
         },
+        visitFloatValue(node) {
+            return {
+                imports: new ImportMap(),
+                render: node.value,
+            };
+        },
         visitInjectedValue(node) {
             // Injected values are resolved by a surrounding provider at
             // resolution time; the renderer can only use the fallback.
             if (node.fallback) return visit(node.fallback, this);
             throw new Error(`Cannot render injected value [${node.key}] without a fallback in Go.`);
+        },
+        visitIntegerValue(node) {
+            return {
+                imports: new ImportMap(),
+                render: node.value,
+            };
         },
         visitMapEntryValue(node) {
             const mapKey = visit(node.key, this);
@@ -139,12 +151,6 @@ export function renderValueNodeVisitor(
             return {
                 imports: new ImportMap(),
                 render: 'nil',
-            };
-        },
-        visitNumberValue(node) {
-            return {
-                imports: new ImportMap(),
-                render: node.number.toString(),
             };
         },
         visitPublicKeyValue(node) {
@@ -177,7 +183,7 @@ export function renderValueNodeVisitor(
             const structValue = visit(node.value, this);
             return {
                 imports: structValue.imports,
-                render: `${pascalCase(node.name)}: ${structValue.render}`,
+                render: `${pascalCase(node.identifier)}: ${structValue.render}`,
             };
         },
         visitStructValue(node) {
@@ -208,7 +214,7 @@ function renderVariantAssignments(
     if (isNode(value, 'structValueNode')) {
         return (value.fields ?? []).map(field => {
             const fieldValue = visit(field.value, visitor);
-            return { ...fieldValue, render: `${target}.${pascalCase(field.name)} = ${fieldValue.render}` };
+            return { ...fieldValue, render: `${target}.${pascalCase(field.identifier)} = ${fieldValue.render}` };
         });
     }
     const tupleItems = isNode(value, 'tupleValueNode') ? (value.items ?? []) : null;

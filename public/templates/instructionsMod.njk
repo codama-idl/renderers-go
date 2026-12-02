@@ -10,7 +10,7 @@ import (
 )
 
 // ProgramName is the name of the program this package was generated for.
-const ProgramName = "{{ programsToExport[0].name | pascalCase }}"
+const ProgramName = "{{ programsToExport[0].identifier | pascalCase }}"
 
 // ProgramID is the address of the program. Override it with SetProgramID.
 var ProgramID = ag_solanago.MustPublicKeyFromBase58("{{ programsToExport[0].publicKey }}")
@@ -87,7 +87,7 @@ func hasDiscriminator(decoder *ag_binary.Decoder, offset int, want []byte) bool 
 // in the IDL and decodes the matching instruction.
 func (inst *Instruction) UnmarshalWithDecoder(decoder *ag_binary.Decoder) error {
 {% if singleUndiscriminatedInstruction %}
-	impl := new({{ singleUndiscriminatedInstruction.name | pascalCase }})
+	impl := new({{ singleUndiscriminatedInstruction.identifier | pascalCase }})
 	typeID := ag_binary.NoTypeIDDefaultID
 {% else %}
 	var impl any
@@ -95,7 +95,7 @@ func (inst *Instruction) UnmarshalWithDecoder(decoder *ag_binary.Decoder) error 
 	switch {
 {% for instruction in decodableInstructions %}
 	case hasDiscriminator(decoder, {{ instruction.offset }}, {{ instruction.varName }}):
-		impl = new({{ instruction.name | pascalCase }})
+		impl = new({{ instruction.identifier | pascalCase }})
 		typeID = ag_binary.TypeIDFromBytes({{ instruction.varName }})
 {% endfor %}
 	default:
