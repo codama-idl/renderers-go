@@ -42,17 +42,17 @@
         "test:unit": "vitest run --passWithNoTests"
     },
     "dependencies": {
-        "@codama/errors": "2.0.0-rc.0",
-        "@codama/fragments": "2.0.0-rc.0",
-        "@codama/nodes": "2.0.0-rc.0",
-        "@codama/visitors-core": "2.0.0-rc.0",
+        "@codama/errors": "2.0.0-rc.1",
+        "@codama/fragments": "2.0.0-rc.1",
+        "@codama/nodes": "2.0.0-rc.1",
+        "@codama/visitors-core": "2.0.0-rc.1",
         "@solana/codecs-strings": "^8.2.0",
         "nunjucks": "^3.2.4"
     },
     "devDependencies": {
         "@changesets/changelog-github": "^1.0.0",
         "@changesets/cli": "^3.0.1",
-        "@codama/nodes-from-anchor": "2.0.0-rc.0",
+        "@codama/nodes-from-anchor": "2.0.0-rc.2",
         "@codama/release-tools": "github:codama-idl/release-tools#v1.3.1",
         "@solana/eslint-config-solana": "^5.0.1",
         "@solana/prettier-config-solana": "0.0.7",
