@@ -1,5 +1,11 @@
 # @codama/renderers-go
 
+## 3.0.0-rc.1
+
+### Patch Changes
+
+- [#101](https://github.com/codama-idl/renderers-go/pull/101) [`7a666f6`](https://github.com/codama-idl/renderers-go/commit/7a666f60c693a374b8bd9b54ba7670aadf190828) Thanks [@lorisleiva](https://github.com/lorisleiva)! - Update the Codama dependencies.
+
 ## 3.0.0-rc.0
 
 ### Major Changes
