@@ -1,5 +1,11 @@
 # @codama/renderers-go
 
+## 2.1.1
+
+### Patch Changes
+
+- [#103](https://github.com/codama-idl/renderers-go/pull/103) [`7b8d3ac`](https://github.com/codama-idl/renderers-go/commit/7b8d3ac97a4e2b0e665a3c6ee47c452c1d99f085) Thanks [@lorisleiva](https://github.com/lorisleiva)! - Escape and validate IDL values written into generated code. Docs and error messages are rendered as `//` comments on every line they span, error messages, addresses and string values are rendered as escaped Go string literals, where lone surrogates are kept as `\ud800`-style escapes that the Go compiler rejects rather than being silently replaced, and the variables holding foreign PDA program ids only keep the letters and digits of these ids. Attributes rendered as they are, such as sizes, counts, offsets, error codes, number formats and number values, must hold a value of their type, or rendering throws `CODAMA_ERROR__RENDERERS__UNSUPPORTED_NODE`. Account flags, i.e. `isSigner`, `isWritable` and `isOptional`, must be booleans too, or `either` for `isSigner`. Attributes given with another type, e.g. a size given as a string, now throw instead of being rendered as they are, and sizes, counts, offsets and error codes must be non-negative integers, with error codes fitting in a `u32`.
+
 ## 2.1.0
 
 ### Minor Changes
