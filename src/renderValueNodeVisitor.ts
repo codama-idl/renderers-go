@@ -11,7 +11,7 @@ import {
 import { LinkableDictionary, NodeStack, visit, Visitor } from '@codama/visitors-core';
 
 import { ImportMap } from './ImportMap';
-import { getBytesFromBytesValueNode, GetImportFromFunction } from './utils';
+import { getBytesFromBytesValueNode, GetImportFromFunction, getStringLiteral } from './utils';
 
 // Lets the renderer resolve links (e.g. the enum a value refers to).
 export type ValueRenderScope = { linkables: LinkableDictionary; stack: NodeStack };
@@ -156,7 +156,7 @@ export function renderValueNodeVisitor(
         visitPublicKeyValue(node) {
             return {
                 imports: new ImportMap().add('github.com/gagliardetto/solana-go'),
-                render: `ag_solanago.MustPublicKeyFromBase58("${node.publicKey}")`,
+                render: `ag_solanago.MustPublicKeyFromBase58(${getStringLiteral(node.publicKey)})`,
             };
         },
         visitSetValue(node) {
@@ -176,7 +176,7 @@ export function renderValueNodeVisitor(
         visitStringValue(node) {
             return {
                 imports: new ImportMap(),
-                render: JSON.stringify(node.string),
+                render: getStringLiteral(node.string),
             };
         },
         visitStructFieldValue(node) {

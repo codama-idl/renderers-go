@@ -31,6 +31,7 @@ import { ImportMap } from './ImportMap';
 import { renderGoMod } from './renderGoMod';
 import { renderValueNode } from './renderValueNodeVisitor';
 import {
+    assertValidRenderedAttributes,
     collectProgramPdas,
     getAccountDiscriminator,
     getDiscriminatorConstants,
@@ -458,7 +459,9 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
         v => recordNodeStackVisitor(v, stack),
         v => recordLinkablesOnFirstVisitVisitor(v, linkables),
         // Trees of another major version of the Codama standard have other node kinds and attributes,
-        // so they are rejected before rendering anything.
+        // so they are rejected before rendering anything, as are attributes that would be written
+        // into generated code as they are but do not hold a value of their type, e.g. sizes that
+        // are not numbers.
         v =>
             interceptFirstVisitVisitor(v, (node, next) => {
                 if (
@@ -470,6 +473,7 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
                         rootVersion: node.version,
                     });
                 }
+                assertValidRenderedAttributes(node);
                 return next(node);
             }),
     );

@@ -4,6 +4,7 @@ export * from './instructionDiscriminator';
 export * from './linkOverrides';
 export * from './pdas';
 export * from './remainderEncoding';
+export * from './renderedAttributes';
 export * from './render';
 export * from './traitOptions';
 export * from './valueNodes';

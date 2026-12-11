@@ -15,6 +15,7 @@ import { LinkableDictionary, NodeStack } from '@codama/visitors-core';
 
 import { ImportMap } from '../ImportMap';
 import { getBytesFromBytesValueNode } from './codecs';
+import { getStringLiteral } from './render';
 
 export type PdaSeedRender = {
     comment: string | null;
@@ -121,10 +122,13 @@ export function collectProgramPdas(
 }
 
 // Gives every entry its derivation-program expression, hoisting each distinct
-// foreign program id into one shared package-level variable.
+// foreign program id into one shared package-level variable. Variable names
+// only keep the letters and digits of the program id, which base58 ids are
+// made of, and get a numeric suffix should two ids share them.
 function assignProgramExpressions(entries: PdaHelper[]): PdaRegistry['foreignPrograms'] {
     const foreignPrograms: PdaRegistry['foreignPrograms'] = [];
     const varByProgram = new Map<string, string>();
+    const varNames = new Set<string>();
     for (const entry of entries) {
         if (!entry.programId) {
             entry.programExpr = 'ProgramID';
@@ -132,7 +136,10 @@ function assignProgramExpressions(entries: PdaHelper[]): PdaRegistry['foreignPro
         }
         let varName = varByProgram.get(entry.programId);
         if (!varName) {
-            varName = `pdaProgram${entry.programId}`;
+            const baseName = `pdaProgram${String(entry.programId).replace(/[^A-Za-z0-9]/g, '')}`;
+            varName = baseName;
+            for (let index = 2; varNames.has(varName); index++) varName = `${baseName}_${index}`;
+            varNames.add(varName);
             varByProgram.set(entry.programId, varName);
             foreignPrograms.push({ base58: entry.programId, varName });
         }
@@ -344,8 +351,7 @@ function renderConstantSeedBytes(bytes: Uint8Array): { doc: string; seed: PdaSee
     const list = [...bytes];
     const printable = list.length > 0 && list.every(b => b >= 0x20 && b <= 0x7e);
     if (printable) {
-        // JSON string escaping is valid Go string escaping for ASCII.
-        const literal = JSON.stringify(String.fromCharCode(...list));
+        const literal = getStringLiteral(String.fromCharCode(...list));
         return { doc: literal, seed: { comment: null, render: `[]byte(${literal})` } };
     }
     const hex = list.map(b => `0x${b.toString(16).padStart(2, '0')}`).join(', ');
