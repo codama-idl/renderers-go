@@ -8,13 +8,13 @@
 // Ids of other programs that PDA derivations in this file use.
 var (
 {% for p in foreignPrograms %}
-	{{ p.varName }} = ag_solanago.MustPublicKeyFromBase58("{{ p.base58 }}")
+	{{ p.varName }} = ag_solanago.MustPublicKeyFromBase58({{ p.base58 | stringLiteral }})
 {% endfor %}
 )
 
 {% endif %}
 {% for pda in pdas %}
-{% for doc in pda.docs %}
+{% for doc in pda.docs | docLines %}
 // {{ doc }}
 {% endfor %}
 func Find{{ pda.goName }}PDA({% for param in pda.params %}{{ param.name }} {{ param.goType }}{% if not loop.last %}, {% endif %}{% endfor %}) (ag_solanago.PublicKey, uint8, error) {
