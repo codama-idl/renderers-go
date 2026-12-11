@@ -139,7 +139,7 @@ function assignProgramExpressions(entries: PdaHelper[]): PdaRegistry['foreignPro
         }
         let varName = varByProgram.get(entry.programId);
         if (!varName) {
-            const baseName = `pdaProgram${entry.programId.replace(/[^A-Za-z0-9]/g, '')}`;
+            const baseName = `pdaProgram${String(entry.programId).replace(/[^A-Za-z0-9]/g, '')}`;
             varName = baseName;
             for (let index = 2; varNames.has(varName); index++) varName = `${baseName}_${index}`;
             varNames.add(varName);

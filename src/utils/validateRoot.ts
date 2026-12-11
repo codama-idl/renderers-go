@@ -56,7 +56,7 @@ export function assertValidRenderedAttributes(node: Node): void {
     const rules = ATTRIBUTE_RULES[node.kind] ?? {};
     Object.entries(rules).forEach(([key, rule]) => {
         const value = (node as unknown as Record<string, unknown>)[key];
-        if (value !== undefined && !rule(value)) {
+        if (value != null && !rule(value)) {
             throw new CodamaError(CODAMA_ERROR__RENDERERS__UNSUPPORTED_NODE, { kind: node.kind, node });
         }
     });

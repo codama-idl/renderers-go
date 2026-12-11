@@ -369,6 +369,26 @@ describe('rendered attributes', () => {
         expect(isCodamaError(error, CODAMA_ERROR__RENDERERS__UNSUPPORTED_NODE) && error.context.node).toBe(invalidNode);
     });
 
+    test('it treats attributes set to null as absent', () => {
+        // Given an account whose size is null, as JSON IDLs may hold.
+        const renderMap = renderRoot({ accounts: [accountNode({ name: 'counter', size: null as unknown as number })] });
+
+        // Then it renders without a size constant rather than failing.
+        expectNotContains(renderMap, 'account_counter.go', 'Counter_SIZE');
+    });
+
+    test('it renders PDA program ids that are not strings', () => {
+        // Given a PDA whose program id is a number, as JSON IDLs may hold.
+        const seeds = [constantPdaSeedNode(stringTypeNode('utf8'), stringValueNode('counter'))];
+        const pdas = [pdaNode({ name: 'first', programId: 1111 as unknown as string, seeds })];
+
+        // When we render it.
+        const renderMap = renderRoot({ pdas });
+
+        // Then its program variable is named after the id rather than failing.
+        expectContains(renderMap, 'pdas.go', '\tpdaProgram1111 = ag_solanago.MustPublicKeyFromBase58("1111")');
+    });
+
     test('it renders attributes that hold a value of their type', () => {
         // Given a program holding valid sizes, codes, counts, formats and values.
         const program = programNode({
