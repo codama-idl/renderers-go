@@ -11,7 +11,9 @@ type {{ program.name | pascalCase }}Error uint32
 
 const (
 {% for error in errors | sort(false, false, 'code') %}
-	// {{ error.name | pascalCase }}Error - {{ error.message }}
+{% for line in [(error.name | pascalCase) + 'Error - ' + error.message] | docLines %}
+	// {{ line }}
+{% endfor %}
 	{{ error.name | pascalCase }}Error {{ program.name | pascalCase }}Error = 0x{{ error.code.toString(16) | upper }}
 {% endfor %}
 )
@@ -21,7 +23,7 @@ func (e {{ program.name | pascalCase }}Error) Error() string {
 	switch e {
 {% for error in errors | sort(false, false, 'code') %}
 	case {{ error.name | pascalCase }}Error:
-		return "{{ error.message }}"
+		return {{ error.message | stringLiteral }}
 {% endfor %}
 	default:
 		return fmt.Sprintf("unknown error: %d", e)

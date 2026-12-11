@@ -17,6 +17,7 @@ import {
 import { addToRenderMap, createRenderMap, mergeRenderMaps } from '@codama/renderers-core';
 import {
     extendVisitor,
+    interceptFirstVisitVisitor,
     LinkableDictionary,
     NodeStack,
     pipe,
@@ -31,6 +32,7 @@ import { ImportMap } from './ImportMap';
 import { renderGoMod } from './renderGoMod';
 import { renderValueNode } from './renderValueNodeVisitor';
 import {
+    assertValidRenderedAttributes,
     collectProgramPdas,
     getAccountDiscriminator,
     getDiscriminatorConstants,
@@ -454,6 +456,13 @@ export function getRenderMapVisitor(options: GetRenderMapOptions = {}) {
             }),
         v => recordNodeStackVisitor(v, stack),
         v => recordLinkablesOnFirstVisitVisitor(v, linkables),
+        // Rejects attributes that would be written into generated code as they are, e.g. sizes
+        // that are not numbers, before rendering anything.
+        v =>
+            interceptFirstVisitVisitor(v, (node, next) => {
+                assertValidRenderedAttributes(node);
+                return next(node);
+            }),
     );
 }
 
