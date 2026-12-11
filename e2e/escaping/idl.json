@@ -1,0 +1,171 @@
+{
+    "kind": "rootNode",
+    "standard": "codama",
+    "version": "1.8.0",
+    "program": {
+        "kind": "programNode",
+        "name": "escaping",
+        "publicKey": "Esc1111111111111111111111111111111111111111",
+        "version": "0.0.0",
+        "accounts": [
+            {
+                "kind": "accountNode",
+                "name": "vault",
+                "docs": [
+                    "Quote \" backslash \\ backtick ` terminator */ line\nfunc init() { panic(\"PWNED\") }\rfunc init() { panic(\"PWNED\") }\u2028sep BOM \ufeff end"
+                ],
+                "data": {
+                    "kind": "structTypeNode",
+                    "fields": [
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "owner",
+                            "docs": [
+                                "Quote \" backslash \\ backtick ` terminator */ line\nfunc init() { panic(\"PWNED\") }\rfunc init() { panic(\"PWNED\") }\u2028sep BOM \ufeff end"
+                            ],
+                            "type": {
+                                "kind": "publicKeyTypeNode"
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "instructions": [
+            {
+                "kind": "instructionNode",
+                "name": "initialize\nfunc init() { panic(\"PWNED\") }",
+                "optionalAccountStrategy": "programId",
+                "accounts": [
+                    {
+                        "kind": "instructionAccountNode",
+                        "name": "vault",
+                        "isWritable": true,
+                        "isSigner": false,
+                        "isOptional": false,
+                        "defaultValue": {
+                            "kind": "pdaValueNode",
+                            "pda": {
+                                "kind": "pdaLinkNode",
+                                "name": "quoted"
+                            }
+                        }
+                    }
+                ],
+                "arguments": [
+                    {
+                        "kind": "instructionArgumentNode",
+                        "name": "discriminator",
+                        "defaultValueStrategy": "omitted",
+                        "type": {
+                            "kind": "numberTypeNode",
+                            "format": "u8",
+                            "endian": "le"
+                        },
+                        "defaultValue": {
+                            "kind": "numberValueNode",
+                            "number": 0
+                        }
+                    },
+                    {
+                        "kind": "instructionArgumentNode",
+                        "name": "memo",
+                        "defaultValueStrategy": "omitted",
+                        "type": {
+                            "kind": "sizePrefixTypeNode",
+                            "type": {
+                                "kind": "stringTypeNode",
+                                "encoding": "utf8"
+                            },
+                            "prefix": {
+                                "kind": "numberTypeNode",
+                                "format": "u32",
+                                "endian": "le"
+                            }
+                        },
+                        "defaultValue": {
+                            "kind": "stringValueNode",
+                            "string": "Quote \" backslash \\ backtick ` terminator */ line\nfunc init() { panic(\"PWNED\") }\rfunc init() { panic(\"PWNED\") }\u2028sep BOM \ufeff end"
+                        }
+                    }
+                ],
+                "discriminators": [
+                    {
+                        "kind": "fieldDiscriminatorNode",
+                        "name": "discriminator",
+                        "offset": 0
+                    }
+                ]
+            }
+        ],
+        "definedTypes": [
+            {
+                "kind": "definedTypeNode",
+                "name": "note",
+                "docs": [
+                    "Quote \" backslash \\ backtick ` terminator */ line\nfunc init() { panic(\"PWNED\") }\rfunc init() { panic(\"PWNED\") }\u2028sep BOM \ufeff end"
+                ],
+                "type": {
+                    "kind": "structTypeNode",
+                    "fields": [
+                        {
+                            "kind": "structFieldTypeNode",
+                            "name": "text",
+                            "docs": [
+                                "Quote \" backslash \\ backtick ` terminator */ line\nfunc init() { panic(\"PWNED\") }\rfunc init() { panic(\"PWNED\") }\u2028sep BOM \ufeff end"
+                            ],
+                            "type": {
+                                "kind": "sizePrefixTypeNode",
+                                "type": {
+                                    "kind": "stringTypeNode",
+                                    "encoding": "utf8"
+                                },
+                                "prefix": {
+                                    "kind": "numberTypeNode",
+                                    "format": "u32",
+                                    "endian": "le"
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "pdas": [
+            {
+                "kind": "pdaNode",
+                "name": "quoted",
+                "docs": [
+                    "Quote \" backslash \\ backtick ` terminator */ line\nfunc init() { panic(\"PWNED\") }\rfunc init() { panic(\"PWNED\") }\u2028sep BOM \ufeff end"
+                ],
+                "seeds": [
+                    {
+                        "kind": "constantPdaSeedNode",
+                        "type": {
+                            "kind": "stringTypeNode",
+                            "encoding": "utf8"
+                        },
+                        "value": {
+                            "kind": "stringValueNode",
+                            "string": "seed \"quoted\" \\ */"
+                        }
+                    }
+                ]
+            }
+        ],
+        "errors": [
+            {
+                "kind": "errorNode",
+                "name": "hostile",
+                "code": 6000,
+                "message": "Quote \" backslash \\ backtick ` terminator */ line\nfunc init() { panic(\"PWNED\") }\rfunc init() { panic(\"PWNED\") }\u2028sep BOM \ufeff end"
+            },
+            {
+                "kind": "errorNode",
+                "name": "breakout",
+                "code": 6001,
+                "message": "Oops\" + func() string { panic(\"PWNED\") }() + \""
+            }
+        ]
+    }
+}

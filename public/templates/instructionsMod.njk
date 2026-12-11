@@ -13,7 +13,7 @@ import (
 const ProgramName = "{{ programsToExport[0].name | pascalCase }}"
 
 // ProgramID is the address of the program. Override it with SetProgramID.
-var ProgramID = ag_solanago.MustPublicKeyFromBase58("{{ programsToExport[0].publicKey }}")
+var ProgramID = ag_solanago.MustPublicKeyFromBase58({{ programsToExport[0].publicKey | stringLiteral }})
 
 // SetProgramID overrides ProgramID and registers the instruction decoder for
 // it. Call it once during initialization, before any concurrent use of this
