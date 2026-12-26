@@ -51,7 +51,6 @@ export function getTypeManifestVisitor(options: {
     let nestedStruct: boolean = options.nestedStruct ?? false;
     let inlineStruct: boolean = false;
     let parentSize: NumberTypeNode | number | null = null;
-    let isOptionField: boolean = false;
 
     return pipe(
         mergeVisitor(
@@ -300,9 +299,7 @@ export function getTypeManifestVisitor(options: {
                 },
 
                 visitOptionType(optionType, { self }) {
-                    isOptionField = true;
                     const childManifest = visit(optionType.item, self);
-                    isOptionField = false;
 
                     return {
                         ...childManifest,
@@ -389,9 +386,8 @@ export function getTypeManifestVisitor(options: {
 
                     // Build struct tag if needed.
                     const tags: string[] = [];
-                    if (isOptionField) {
+                    if (isNode(structFieldType.type, 'optionTypeNode')) {
                         tags.push(`bin:"optional"`);
-                        isOptionField = false;
                     }
                     const tagStr = tags.length > 0 ? ` \`${tags.join(' ')}\`` : '';
 
@@ -437,7 +433,8 @@ export function getTypeManifestVisitor(options: {
                     // Go doesn't have native tuples.
                     // For a single-element tuple, just use the element type.
                     // For multi-element, generate a struct.
-                    const items = (tupleType.items ?? []).map(item => visit(item, self));
+                    const itemTypes = tupleType.items ?? [];
+                    const items = itemTypes.map(item => visit(item, self));
                     const mergedManifest = mergeManifests(items);
 
                     if (items.length === 1) {
@@ -445,7 +442,10 @@ export function getTypeManifestVisitor(options: {
                     }
 
                     // Multi-element tuple: generate inline struct with Field0, Field1, etc.
-                    const fieldLines = items.map((item, i) => `\tField${i} ${item.type}`);
+                    const fieldLines = items.map((item, i) => {
+                        const tag = isNode(itemTypes[i], 'optionTypeNode') ? ' `bin:"optional"`' : '';
+                        return `\tField${i} ${item.type}${tag}`;
+                    });
                     return {
                         ...mergedManifest,
                         type: `struct {\n${fieldLines.join('\n')}\n}`,

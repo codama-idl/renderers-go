@@ -43,7 +43,7 @@ type CandidateSwap struct {
 	}
 	WhirlpoolV2 struct {
 		AToB                  bool
-		RemainingAccountsInfo *RemainingAccountsInfo
+		RemainingAccountsInfo *RemainingAccountsInfo `bin:"optional"`
 	}
 	ZeroFiSwapV2 ag_binary.EmptyVariant
 }

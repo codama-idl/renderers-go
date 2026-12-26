@@ -110,7 +110,7 @@ type Swap struct {
 	RaydiumCP       ag_binary.EmptyVariant
 	WhirlpoolSwapV2 struct {
 		AToB                  bool
-		RemainingAccountsInfo *RemainingAccountsInfo
+		RemainingAccountsInfo *RemainingAccountsInfo `bin:"optional"`
 	}
 	OneIntro               ag_binary.EmptyVariant
 	PumpWrappedBuy         ag_binary.EmptyVariant
@@ -200,7 +200,7 @@ type Swap struct {
 	JupiterLendRedeem  ag_binary.EmptyVariant
 	DefiTuna           struct {
 		AToB                  bool
-		RemainingAccountsInfo *RemainingAccountsInfo
+		RemainingAccountsInfo *RemainingAccountsInfo `bin:"optional"`
 	}
 	AlphaQ struct {
 		AToB bool
@@ -219,7 +219,7 @@ type Swap struct {
 	}
 	DynamicV1 struct {
 		CandidateSwaps []CandidateSwap
-		BestPosition   *uint8
+		BestPosition   *uint8 `bin:"optional"`
 	}
 	PumpWrappedBuyV4  ag_binary.EmptyVariant
 	PumpWrappedSellV4 ag_binary.EmptyVariant
