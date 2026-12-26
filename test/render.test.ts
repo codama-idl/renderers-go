@@ -21,6 +21,7 @@ import {
     instructionNode,
     numberTypeNode,
     numberValueNode,
+    optionTypeNode,
     pdaNode,
     pdaValueNode,
     programNode,
@@ -33,6 +34,7 @@ import {
     structFieldValueNode,
     structTypeNode,
     structValueNode,
+    tupleTypeNode,
     variablePdaSeedNode,
 } from '@codama/nodes';
 import { renderMapContains } from '@codama/renderers-core';
@@ -402,6 +404,53 @@ describe('remainder-encoded fields', () => {
             'encoder.Encode(inst.Prefixed)',
         );
         expectContains(renderMap, 'account_blob.go', 'encoder.WriteBytes(obj.Payload, false)', 'obj.Payload = data');
+    });
+});
+
+describe('option fields', () => {
+    const maybe = () => optionTypeNode(numberTypeNode('u64'));
+
+    it('tags option fields of structs, enum struct variants and tuples as optional', () => {
+        const renderMap = renderProgram({
+            definedTypes: [
+                definedTypeNode({
+                    name: 'limits',
+                    type: structTypeNode([
+                        structFieldTypeNode({ name: 'cap', type: maybe() }),
+                        structFieldTypeNode({ name: 'slot', type: numberTypeNode('u64') }),
+                    ]),
+                }),
+                definedTypeNode({
+                    name: 'action',
+                    type: enumTypeNode([
+                        enumEmptyVariantTypeNode('noop'),
+                        enumStructVariantTypeNode(
+                            'change',
+                            structTypeNode([
+                                structFieldTypeNode({ name: 'paused', type: optionTypeNode(booleanTypeNode()) }),
+                                structFieldTypeNode({ name: 'slot', type: numberTypeNode('u64') }),
+                            ]),
+                        ),
+                    ]),
+                }),
+                definedTypeNode({ name: 'pair', type: tupleTypeNode([maybe(), numberTypeNode('u8')]) }),
+            ],
+        });
+        expectContains(renderMap, 'type_limits.go', /Cap\s+\*uint64 `bin:"optional"`/, /Slot\s+uint64\n/);
+        expectContains(renderMap, 'type_action.go', /Paused\s+\*bool `bin:"optional"`/, /Slot\s+uint64\n/);
+        expectContains(renderMap, 'type_pair.go', /Field0\s+\*uint64 `bin:"optional"`/, /Field1\s+uint8\n/);
+    });
+
+    it('tags an option argument once', () => {
+        const renderMap = renderProgram({
+            instructions: [
+                instructionNode({
+                    arguments: [instructionArgumentNode({ name: 'cap', type: maybe() })],
+                    name: 'setCap',
+                }),
+            ],
+        });
+        expectContains(renderMap, 'instruction_set_cap.go', /Cap\s+\*uint64 `bin:"optional"`\n/);
     });
 });
 
